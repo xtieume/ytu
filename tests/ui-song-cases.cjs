@@ -48,7 +48,7 @@ module.exports = ({scenario, assert, tracks}) => {
     await dialog.getByRole('alert').getByText(/cover could not be saved/i).waitFor();
     await apply.click();
     await dialog.waitFor({state: 'hidden'});
-    assert.match(uploads[1], /name="ratio"\r\n\r\n3:2/);
+    assert.deepEqual(JSON.parse(uploads[1]), {url: '', ratio: '3:2'}); // No new image: the current cover is cropped again.
     assert.equal(await page.evaluate(() => localStorage.getItem('ytu.cover-ratio')), '3:2');
     await edit(page);
     assert.equal(await dialog.getByRole('spinbutton', {name: 'Width'}).inputValue(), '3');

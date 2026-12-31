@@ -150,7 +150,7 @@ func TestSyncFilesReceiveKeepsBothOrRecordsCrossFormatReplacement(t *testing.T) 
 		dir := t.TempDir()
 		left := localTestVersion(t, dir, "old.mp3", "audio")
 		left.ID = "catalog-entry"
-		right := testPeerFile("new.webm", "video")
+		right := testPeerFile("new.ogg", "video")
 
 		called := false
 		service := &SyncService{retire: func(root, name string) error {
@@ -317,7 +317,7 @@ func TestSyncFilesLeaveRecoverableDataWhenTrashFails(t *testing.T) {
 	dir := t.TempDir()
 	left := localTestVersion(t, dir, "track.mp3", "original")
 	sameFormat := testPeerFile(left.File, "replacement")
-	differentFormat := testPeerFile("track.webm", "incoming video")
+	differentFormat := testPeerFile("track.ogg", "incoming video")
 	if err := os.WriteFile(filepath.Join(dir, ".trash"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}

@@ -168,7 +168,7 @@ const btnChoiceCancel   = document.getElementById('btn-choice-cancel');
 // ============================================================
 function switchTab(name, pushHash = true) {
   if (document.querySelector('main .tab-content.active')?.id !== 'tab-' + name) {
-    document.querySelector('main').scrollTop = 0;
+    document.querySelector('main').scrollTop = document.getElementById('track-list').scrollTop = 0;
   }
   document.querySelectorAll('.tab').forEach((tab, index) => {
     const active = tab.dataset.tab === name;

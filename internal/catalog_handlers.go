@@ -195,15 +195,21 @@ func (s *Server) HandleRedownload(w http.ResponseWriter, r *http.Request) {
 		Format  string `json:"format"`
 		Quality string `json:"quality"`
 		KeepOld bool   `json:"keepOld"`
+		Same    bool   `json:"same"` // Get the same song again, without the other fields.
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 8192)
 	if json.NewDecoder(r.Body).Decode(&input) != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"code": "invalid_replacement"})
 		return
 	}
-	record, err := s.Catalog.song(s.Settings.Get().OutputDir, r.PathValue("id"))
+	dir := s.Settings.Get().OutputDir
+	record, err := s.Catalog.song(dir, r.PathValue("id"))
 	if err != nil {
 		catalogError(w, err)
+		return
+	}
+	if input.Same {
+		s.redownloadSame(w, r, dir, record)
 		return
 	}
 	if input.URL == "" {

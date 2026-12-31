@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { copyMissingUSBFile } = require('../static/usb.js');
+const { copyMissingUSBFile, usbCover } = require('../static/usb.js');
 
 const track = { file: 'Bài thử & nhạc.mp3' };
 const fixture = Buffer.from('synthetic test bytes');
@@ -59,4 +59,29 @@ test('sync makes no file when a track is unavailable on the NAS', async () => {
   const directory = mockDirectory();
   await assert.rejects(copyMissingUSBFile(directory, track, async () => new Response(null, { status: 404 })));
   assert.equal(directory.bytes(), undefined);
+});
+
+test('covers are found in every ID3 version, and damaged tags give none', async () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const frame = (version, id, body) => {
+    const n = body.length;
+    return Buffer.concat([Buffer.from(id), version === 2 ? Buffer.from([0, n >> 8, n & 255])
+      : version === 3 ? Buffer.from([0, 0, n >> 8, n & 255, 0, 0]) : Buffer.from([0, 0, n >> 7, n & 127, 0, 0]), body]);
+  };
+  const song = (version, frames, flags = 0) => {
+    const tag = Buffer.concat([...frames, Buffer.alloc(20)]);
+    return new Blob([Buffer.from([0x49, 0x44, 0x33, version, 0, flags, 0, 0, tag.length >> 7, tag.length & 127]), tag, 'audio']);
+  };
+  const picture = Buffer.concat([Buffer.from('\0image/jpeg\0\x03cover\0', 'latin1'), jpeg]);
+  for (const version of [2, 3, 4]) {
+    const names = version === 2 ? ['TT2', 'PIC'] : ['TIT2', 'APIC'];
+    const cover = await usbCover(song(version, [frame(version, names[0], Buffer.alloc(200, 65)), frame(version, names[1], picture)]));
+    assert.deepEqual(Buffer.from(await cover.arrayBuffer()), jpeg);
+  }
+  const broken = frame(3, 'APIC', picture);
+  broken[5] = 255;
+  for (const none of [new Blob(['']), new Blob(['no tag at all']), song(5, []), song(3, [frame(3, 'APIC', picture)], 0x80),
+    song(3, [frame(3, 'TIT2', jpeg)]), song(3, [broken]), song(3, [frame(3, 'APIC', Buffer.from('text only'))])]) {
+    assert.equal(await usbCover(none), undefined);
+  }
 });

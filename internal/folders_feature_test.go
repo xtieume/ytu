@@ -1654,7 +1654,7 @@ func TestReq0003_27_SyncKeepsTheLibraryInStep(t *testing.T) {
 		}
 	})
 	t.Run("TC-107 a replaced song keeps its like, also in another format", func(t *testing.T) {
-		for _, file := range []string{"Rap/a.mp3", "Rap/a.webm"} {
+		for _, file := range []string{"Rap/a.mp3", "Rap/a.ogg"} {
 			api := newFolderAPI(t, "Rap/a.mp3")
 			id := api.edit("Rap/a.mp3", func(record *catalogSong) {
 				record.VideoID, record.Liked, record.CoverKey = "abcdefghijk", true, "cover"
@@ -1673,10 +1673,10 @@ func TestReq0003_27_SyncKeepsTheLibraryInStep(t *testing.T) {
 	})
 	t.Run("TC-108 a received song keeps the details another ytu saved", func(t *testing.T) {
 		api := newFolderAPI(t)
-		incoming := track("Rap/x.webm", "video")
+		incoming := track("Rap/x.ogg", "video")
 		incoming.VideoID, incoming.Title, incoming.Artist, incoming.Seconds = "abcdefghijk", "Real title", "Singer", 61
 		run(api, testUSBInventory("fromTarget", incoming), "PUT", "video")
-		if song := api.song("Rap/x.webm"); song.Title != "Real title" || song.Artist != "Singer" || song.Seconds != 61 || song.VideoID != "abcdefghijk" {
+		if song := api.song("Rap/x.ogg"); song.Title != "Real title" || song.Artist != "Singer" || song.Seconds != 61 || song.VideoID != "abcdefghijk" {
 			t.Fatalf("received = %+v", song)
 		}
 	})
@@ -1751,7 +1751,7 @@ func TestReq0003_27_SyncKeepsTheLibraryInStep(t *testing.T) {
 		}
 	})
 	t.Run("TC-129 replacing a kept older version keeps one song", func(t *testing.T) {
-		for _, file := range []string{"a.mp3", "a.webm"} {
+		for _, file := range []string{"a.mp3", "a.ogg"} {
 			api := newFolderAPI(t, "a new.mp3", "a.mp3")
 			api.keepVersion("a new.mp3", "a.mp3")
 			id := api.edit("a new.mp3", func(record *catalogSong) { record.VideoID, record.Current.Kbps = "abcdefghijk", 320 })

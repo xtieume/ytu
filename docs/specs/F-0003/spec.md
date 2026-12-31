@@ -1,7 +1,7 @@
 ---
 id: F-0003
 title: "Music folders and genre sorting"
-revision: 10
+revision: 16
 issue: null
 allowed_paths: [static/**, internal/**, main.go, main_test.go, README.md, README.en.md, tests/**, docs/specs/F-0003/**, .harness/features/F-0003/**, .harness/index.json]
 required_checks: [go-test, usb-test, ui-test, go-vet, go-build, coverage]
@@ -31,6 +31,10 @@ Proposal given to the user, who then answered "tự làm tự test tự nghĩ c�
 - Folder names compare without case, accents or Unicode form, so one folder never bounces between spellings.
 - A genre can be deleted only when no audio file is left on disk under its folder. A track in the trash does not block it. **Khác** is fixed: it cannot be renamed or deleted, because suggestions fall back to it.
 - System folders are never read: names starting with a dot, @eaDir, #recycle, #snapshot, @Recycle, $RECYCLE.BIN, RECYCLER, System Volume Information, lost+found. Linked folders are not followed.
+- Sync covers music only: mp3, m4a, aac, ogg, oga, opus, flac and wav. Videos (mp4, webm) stay where they are on both sides, because a drive may also hold dash cam or phone recordings.
+- USB drives are slow, so the browser reads a file for its digest only when its size equals that of another track, and keeps the digest until the file's path, size or time changes.
+- Chrome leaves out USB files and folders whose name holds one of | ? : " * < > \ or a hidden character, and does not say so. When the drive is dropped onto the Sync page, ytu lists that music and can write a copy with a usable name, checked byte by byte. A page may not delete the old file, so ytu names the files to delete by hand. Names that ytu writes to a drive have no hidden characters.
+- The browser reads covers from the drive one file at a time, only for rows in view, and only the tag at the start of the file. Tracks in other formats keep the icon.
 - An existing file is never overwritten by a move or a copy. The newcomer gets " (2)" and so on. Undo follows the same rule when the old place is taken.
 - The genre of a track is the first folder in its path. Folders that are not genres still appear in the library filter.
 - Sort works on the server library only. It offers the tracks at the top level; a checkbox also shows sorted ones, which keep their folder unless the user changes it.
@@ -86,6 +90,9 @@ Independent review on 2026-12-30 found unclear wording in REQ-05, 06, 09, 10, 12
 | REQ-0003-25 | Sync cannot start while tracks are being moved. | State | Implicit: concurrency | then applies |
 | REQ-0003-26 | Sort, Undo, downloads and renames never overwrite an existing file, also when two names differ only in Unicode form. Sort, Undo and sync copies get " (2)", a download gets its video ID, and a genre rename is refused. | State | Decisions | never overwritten |
 | REQ-0003-27 | Sync keeps the library in step on the server: a song it deletes can be restored, a song it replaces keeps its like and cover, a song it receives keeps its own details, and one video in two qualities is matched as one track. | State | Implicit: existing data | keep the structure |
+| REQ-0003-28 | On the Sync page, an MP3 that is only on the USB drive shows the cover stored in its file. During a sync, each finished row ends with a tick and each failed row with a warning, and the progress stays visible without scrolling. | Display | User, 2026-12-31 | thêm cái tick ở cuối mỗi row khi đồng bộ xong |
+| REQ-0003-29 | A USB track larger than 32 MB is sent to the server in parts, so a proxy that limits request size does not block it. The track appears in the library only when it is whole and verified, and an unfinished upload leaves no file. | Integration | User, 2026-12-31 | web thấy dừng ở 257 rồi |
+| REQ-0003-30 | With "Giữ bản trên USB", a USB file at the same path as a library song replaces that song instead of adding a second copy, also when no length is known. The earlier library file goes to the hidden `.trash` folder. Every other choice keeps both, so a USB file is never lost. | Integration | Found in a real sync, 2026-12-31 | |
 
 ## Out of scope
 

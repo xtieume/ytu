@@ -23,6 +23,7 @@ A personal music library: download from YouTube, play in the browser, sync with 
 ## Features
 
 - **Search or paste a link in one box.** Type a title to search the library, or paste a YouTube link to preview and download it.
+- **Get a track again with one click.** The button on each track uses its original link, or searches YouTube by name. It replaces the file only when the title and length match, and keeps the old one in `.trash` for 30 days.
 - **MP3, MP4 and WEBM downloads.** MP3 at 128, 192 or 320 kbps (128 kbps by default); video at 720p, 1080p or best. Download playlists and pick the tracks you want.
 - **Clear errors.** Each error has an explanation and **Show the original error**, which reveals the exact `yt-dlp` message.
 - **Play in the browser.** Favorites, queue, shuffle, repeat and a waveform.
@@ -124,11 +125,13 @@ Built-in genres: Nhạc trẻ, Remix, Bolero, Rap, Lofi, Không lời, Khác. Ad
 
 ### USB
 
-Use Chrome or Edge on the computer with the USB drive, and open ytu over HTTPS or `localhost`. In **Sync**, choose a folder on the drive, review the list and select **Run sync**. Keep the tab open until it finishes, and eject the drive in the operating system before you unplug it.
+The browser silently skips files with unusual characters in their name, such as `|`. Drop the drive onto the **Sync** page and ytu finds those tracks and makes copies with a usable name. Delete the old copies by hand.
+
+Use Chrome or Edge on the computer with the USB drive, and open ytu over HTTPS or `localhost`. In **Sync**, choose a folder on the drive, review the list and select **Run sync**. A tick at the end of a row means that track is done. Keep the tab open until it finishes, and eject the drive in the operating system before you unplug it.
 
 ### Subfolders
 
-ytu reads music in every subfolder on both sides and copies it into the same folder on the other side. A track in a different folder is moved, not copied again. The library's layout wins; choose **To library** to follow USB or Drive. A track that is not sorted never pulls a sorted track out of its folder.
+Only music files are synced; videos are left alone. ytu reads music in every subfolder on both sides and copies it into the same folder on the other side. A track in a different folder is moved, not copied again. The library's layout wins; choose **To library** to follow USB or Drive. A track that is not sorted never pulls a sorted track out of its folder.
 
 ### Google Drive
 

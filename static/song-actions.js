@@ -140,6 +140,23 @@
     } catch { showToast(t('design.save_error'), 'error'); button.disabled = false; }
   }
 
+  // One click: the server uses the song's own link, or finds the song by name.
+  async function refresh(track, button) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const { match } = await call(locationFor(track) + '/redownload', json('POST', { same: true }));
+      document.dispatchEvent(new Event('ytu:jobs-changed'));
+      showToast(words('Đang tải lại ', 'Downloading again: ') + track.title, 'success', { detail: match ? words('Theo video: ', 'From video: ') + match : '' });
+    } catch ({ message: code }) {
+      if (code === 'song_not_found') open(track, 'version', words('Không thấy video nào khớp chắc với bài này. Dán link YouTube để tải lại.', 'No video clearly matches this track. Paste its YouTube link.'));
+      else showToast(code === 'duplicate' ? words('Bài này đang được tải rồi', 'This track is already downloading') : downloadMessage({ code }), 'error', { detail: track.title });
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+
   function covers(track) {
     const query = document.createElement('input');
     query.type = 'text';
@@ -182,11 +199,14 @@
       if (!size) return;
       use.disabled = true;
       try {
-        const form = new FormData();
-        form.set('ratio', size);
-        if (file.files[0]) form.set('image', file.files[0]);
-        if (selected) form.set('url', selected);
-        await call(locationFor(track) + '/cover', { method: 'PUT', body: form });
+        let body = json('PUT', { url: selected || '', ratio: size }); // Without a link the server crops the current cover again.
+        if (file.files[0]) {
+          const form = new FormData();
+          form.set('ratio', size);
+          form.set('image', file.files[0]);
+          body = { method: 'PUT', body: form };
+        }
+        await call(locationFor(track) + '/cover', body);
         changed();
         dialog.close();
         showToast(words('Đã đổi ảnh bìa', 'Cover updated'), 'success', { detail: track.title });
@@ -250,7 +270,7 @@
     find();
   }
 
-  function versions(track) {
+  function versions(track, problem) {
     const current = track.current || { type: track.format, quality: '' };
     const labels = Object.fromEntries(FORMAT_OPTIONS.map(item => [item.format + item.quality, t(item.i18n).split(' · ')[1]]));
     const version = (type, quality) => type.toUpperCase() + ' ' + (type === 'mp3' ? quality.replace(/k$/, '') : labels[type + quality] || quality);
@@ -323,10 +343,11 @@
     }
     source.addEventListener('input', update);
     picks();
+    if (problem) say(problem, true);
     body.append(compare, pickers, field(words('Link nguồn', 'Source link'), source), hint, footer(keepRow, spacer(), run));
   }
 
-  function open(track, mode) {
+  function open(track, mode, problem) {
     if (!track?.id) return;
     request?.abort();
     title.textContent = track.title;
@@ -347,7 +368,7 @@
       body.querySelector('[aria-pressed=true]').focus();
     }));
     if (mode === 'cover') covers(track);
-    else versions(track);
+    else versions(track, problem);
     const queue = action(words('Thêm vào hàng chờ', 'Add to queue'), () => {
       dialog.close();
       document.dispatchEvent(new CustomEvent('ytu:queue', { detail: track }));
@@ -677,5 +698,5 @@
 
   dialog.addEventListener('close', () => request?.abort());
   document.getElementById('song-close').addEventListener('click', () => dialog.close());
-  window.songActions = { open, bulk, arrange };
+  window.songActions = { open, refresh, bulk, arrange };
 })();

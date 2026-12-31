@@ -377,16 +377,17 @@ func TestSyncUSBHTTPIdleSessionsExpireAndFileOperationsAreExclusive(t *testing.T
 
 func TestSyncServicePlanIncludesCatalogAndKeepsLocalWhenTargetUnreadable(t *testing.T) {
 	api := newSyncTestAPI(t)
-	api.writeFile("local.mp4", "video fixture")
+	api.writeFile("local.m4a", "audio fixture")
+	api.writeFile("dash cam.mp4", "video fixture")
 	api.service.tracks = func(dir string) ([]SyncVersion, error) {
 		if dir != api.dir {
 			t.Fatalf("unexpected catalog path: %s", dir)
 		}
-		return []SyncVersion{{File: "local.mp4", ID: "catalog-entry", VideoID: "example", Title: "Actual title"}}, nil
+		return []SyncVersion{{File: "local.m4a", ID: "catalog-entry", VideoID: "example", Title: "Actual title"}}, nil
 	}
 	plan := api.getPlan(testUSBInventory("merge"))
-	if got := syncPlanAction(t, plan, "toRight").Left; got.ID != "catalog-entry" || got.Title != "Actual title" || got.Type != "mp4" {
-		t.Fatalf("catalog data was dropped: %+v", got)
+	if got := syncPlanAction(t, plan, "toRight").Left; got.ID != "catalog-entry" || got.Title != "Actual title" || got.Type != "m4a" || len(plan.Items) != 1 {
+		t.Fatalf("catalog data was dropped or a video was planned: %+v", plan.Items)
 	}
 	api.service.tracks = func(string) ([]SyncVersion, error) {
 		return nil, syncErr(409, "sync_changed", true)
@@ -464,4 +465,72 @@ func TestSyncUSBHTTPRejectsOversizedInventoryAndUnavailableMusicFolder(t *testin
 	api.requireCode(api.response("POST", "/api/sync/run", strings.NewReader(`{"missing"`), "", http.StatusBadRequest), "sync_request_invalid")
 	api.service.settings = &SettingsStore{}
 	api.requireCode(api.json("POST", "/api/sync/run", "", testUSBInventory("merge"), http.StatusNotFound), "music_folder_missing")
+}
+
+func TestSyncSizesCoverTheLibraryAndEarlierVersions(t *testing.T) {
+	api := newSyncTestAPI(t)
+	api.writeFile("a.mp3", "12345")
+	api.writeFile("b.mp3", "54321")
+	api.writeFile("video.mp4", "1234567")
+	api.service.tracks = func(string) ([]SyncVersion, error) {
+		return []SyncVersion{{File: "a.mp3", Known: []SyncVersion{{Bytes: 3}}}}, nil
+	}
+	if got := strings.TrimSpace(api.json("GET", "/api/sync/sizes", "", nil, http.StatusOK).Body.String()); got != "[3,5]" {
+		t.Fatalf("sizes = %s, want [3,5]", got)
+	}
+}
+
+func TestSyncUSBHTTPReceivesALargeFileInParts(t *testing.T) {
+	api := newSyncTestAPI(t)
+	const contents = "one two three"
+	inventory := testUSBInventory("merge", testPeerFile("Rap/long.mp3", contents))
+	plan := api.getPlan(inventory)
+	session := api.start(inventory, plan)
+	pull := syncPlanAction(t, plan, "toLeft")
+	put := func(offset, body string, status int) *httptest.ResponseRecorder {
+		return api.response("PUT", session.endpoint("file", pull.Key)+"&offset="+offset, strings.NewReader(body), session.Client, status)
+	}
+	staged := func(want int) {
+		t.Helper()
+		if files, _ := filepath.Glob(filepath.Join(api.dir, ".ytu-sync-*")); len(files) != want {
+			t.Fatalf("staged files = %v, want %d", files, want)
+		}
+	}
+
+	api.requireCode(put("x", "one", http.StatusBadRequest), "sync_request_invalid")
+	api.requireCode(put("4", "two", http.StatusConflict), "sync_copy_invalid") // No first part.
+	put("0", "one ", http.StatusOK)
+	staged(1)
+	api.requireCode(put("9", "three", http.StatusConflict), "sync_copy_invalid") // A gap.
+	staged(0)
+	put("0", "one ", http.StatusOK)
+	api.requireCode(put("4", "two three and more", http.StatusConflict), "sync_copy_invalid")
+	put("0", "one ", http.StatusOK)
+	api.requireCode(put("4", "TWO THREE", http.StatusConflict), "sync_copy_invalid") // Wrong bytes.
+	staged(0)
+
+	put("0", "stale", http.StatusOK)
+	put("0", "one ", http.StatusOK) // Starting over replaces the earlier parts.
+	put("4", "two ", http.StatusOK)
+	if _, err := os.Stat(filepath.Join(api.dir, "Rap/long.mp3")); !os.IsNotExist(err) {
+		t.Fatalf("an unfinished file is in the library: %v", err)
+	}
+	put("8", "three", http.StatusOK)
+	if got, err := os.ReadFile(filepath.Join(api.dir, "Rap/long.mp3")); err != nil || string(got) != contents {
+		t.Fatalf("file = %q, %v", got, err)
+	}
+	staged(0)
+}
+
+func TestSyncUSBHTTPStoppingRemovesParts(t *testing.T) {
+	api := newSyncTestAPI(t)
+	inventory := testUSBInventory("merge", testPeerFile("long.mp3", "one two"))
+	plan := api.getPlan(inventory)
+	session := api.start(inventory, plan)
+	pull := syncPlanAction(t, plan, "toLeft")
+	api.response("PUT", session.endpoint("file", pull.Key)+"&offset=0", strings.NewReader("one"), session.Client, http.StatusOK)
+	api.json("POST", session.endpoint("stop"), session.Client, map[string]any{}, http.StatusOK)
+	if files, _ := filepath.Glob(filepath.Join(api.dir, ".ytu-sync-*")); len(files) != 0 {
+		t.Fatalf("staged files left: %v", files)
+	}
 }

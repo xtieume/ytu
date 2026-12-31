@@ -348,7 +348,7 @@ func (c *Catalog) changeGenre(settings *SettingsStore, from, to string) error {
 			return err
 		}
 		if slices.ContainsFunc(files, func(file musicFile) bool {
-			return strings.HasPrefix(file.name, folder+"/") && syncFileType(file.name) != ""
+			return strings.HasPrefix(file.name, folder+"/") && validCatalogFile(file.name)
 		}) {
 			return errGenreUsed
 		}

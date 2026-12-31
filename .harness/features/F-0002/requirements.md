@@ -1,4 +1,4 @@
-# F-0002 · Requirements · r10
+# F-0002 · Requirements · r11
 
 Generated from [spec.md](../../../docs/specs/F-0002/spec.md). Edit the source and sync.
 
@@ -21,4 +21,5 @@ Generated from [spec.md](../../../docs/specs/F-0002/spec.md). Edit the source an
 | REQ-0002-19 | Match the prototype's segmented USB and Google Drive switch, and show target capacity and actual planned actions. | Display | Prototype and user screenshots | style, kích thước |
 | REQ-0002-20 | Keep search borderless when focused and show downloader updates in the System card. | Display | User screenshots | ko cần viền khi focus vào input |
 | REQ-0002-21 | Size the batch cover dialog to the available space and show crop ratios in one segmented control. | Display | Prototype and user screenshots | tăng chiều rộng tự động với max width |
+| REQ-0002-22 | Get a song from YouTube again with one click on its row. Use its own link, or search by name when it has none or the video is gone. Replace it only with a video whose title and length match, keep the quality, and otherwise ask for the link. | Integration | User request | thêm 1 nút tải lại trên từng bài ấy, nhấn 1 phát thì nó sẽ tìm bài đó bằng tên |
 | REQ-0002-08 | Exercise at least 90% of statements in each of the Go and JavaScript codebases. | Integration | User coverage requirement | test bao phủ toàn bộ dự án yêu cầu đạt 90% trở lên nhé |

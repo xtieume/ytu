@@ -26,7 +26,10 @@
     "REQ-0003-24",
     "REQ-0003-25",
     "REQ-0003-26",
-    "REQ-0003-27"
+    "REQ-0003-27",
+    "REQ-0003-28",
+    "REQ-0003-29",
+    "REQ-0003-30"
   ],
   "allowed_paths": [
     "static/**",
@@ -51,7 +54,7 @@
     "go-build",
     "coverage"
   ],
-  "revision": 10,
+  "revision": 16,
   "risk": "high",
   "spec": "docs/specs/F-0003/spec.md"
 }

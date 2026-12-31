@@ -26,6 +26,7 @@ type Job struct {
 	VideoID      string    `json:"videoId,omitempty"`
 	SongID       string    `json:"songId,omitempty"`
 	KeepOld      bool      `json:"keepOld,omitempty"`
+	Refresh      bool      `json:"refresh,omitempty"` // Replace the song even with the same version.
 	Title        string    `json:"title"`
 	Artist       string    `json:"artist,omitempty"`
 	Seconds      int       `json:"seconds,omitempty"`

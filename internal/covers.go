@@ -3,7 +3,6 @@ package internal
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -324,28 +323,15 @@ func searchSongCovers(ctx context.Context, record catalogSong, query string) (co
 	}
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, "yt-dlp", "--ignore-config", "--skip-download", "--flat-playlist",
-		"--dump-single-json", "--", "ytsearch5:"+query)
-	data, err := command.Output()
+	matches, err := searchYouTube(ctx, query)
 	if err != nil {
 		if len(result.Candidates) > 0 {
 			return result, nil
 		}
 		return result, fmt.Errorf("cover search unavailable: %w", err)
 	}
-	var matches struct {
-		Entries []struct {
-			ID    string `json:"id"`
-			Title string `json:"title"`
-		} `json:"entries"`
-	}
-	if err := json.Unmarshal(data, &matches); err != nil {
-		return result, err
-	}
-	for _, item := range matches.Entries {
-		if parsed, err := ParseYouTubeURL("https://youtu.be/" + url.PathEscape(item.ID)); err == nil && parsed.VideoID != "" {
-			add("https://i.ytimg.com/vi/"+url.PathEscape(parsed.VideoID)+"/hqdefault.jpg", item.Title)
-		}
+	for _, item := range matches {
+		add("https://i.ytimg.com/vi/"+item.ID+"/hqdefault.jpg", item.Title)
 	}
 	return result, nil
 }
