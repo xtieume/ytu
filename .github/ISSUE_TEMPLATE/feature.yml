@@ -1,0 +1,27 @@
+name: Feature
+description: Describe a change for a new or existing feature.
+body:
+  - type: input
+    id: feature
+    attributes:
+      label: Existing feature ID or specification link
+      placeholder: "F-0001"
+  - type: textarea
+    id: outcome
+    attributes:
+      label: User outcome
+      description: Who needs this, why, and what currently happens? Remove private data.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Describe the starting state, action, expected result, and a failure or boundary case.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and dependencies
+      description: Related features, shared data, affected clients, exclusions and unresolved decisions.

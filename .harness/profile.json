@@ -1,0 +1,187 @@
+{
+  "automation": {
+    "sync_before_delivery": true
+  },
+  "branches": {
+    "base": "main",
+    "protected": [
+      "main"
+    ]
+  },
+  "cases": {
+    "categories": [
+      "Positive",
+      "Negative",
+      "Boundary"
+    ],
+    "dimensions": [
+      "State",
+      "Input",
+      "Display",
+      "Integration"
+    ]
+  },
+  "checks": {
+    "go-test": {
+      "argv": [
+        "go",
+        "test",
+        "-count=1",
+        "./..."
+      ],
+      "cwd": ".",
+      "timeout": 120
+    },
+    "usb-test": {
+      "argv": [
+        "node",
+        "--test",
+        "tests/usb.test.js"
+      ],
+      "cwd": ".",
+      "timeout": 60
+    },
+    "go-vet": {
+      "argv": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "cwd": ".",
+      "timeout": 120
+    },
+    "go-build": {
+      "argv": [
+        "go",
+        "build",
+        "./..."
+      ],
+      "cwd": ".",
+      "timeout": 120
+    },
+    "ui-test": {
+      "argv": [
+        "npm",
+        "run",
+        "test:ui"
+      ],
+      "cwd": ".",
+      "timeout": 180
+    },
+    "coverage": {
+      "argv": [
+        "npm",
+        "run",
+        "test:coverage"
+      ],
+      "cwd": ".",
+      "timeout": 240
+    }
+  },
+  "ci": {
+    "platform": "github",
+    "systems": []
+  },
+  "ci_areas": {
+    "always": [
+      ".harness/**",
+      "scripts/harness",
+      ".github/workflows/**",
+      ".gitlab-ci.yml"
+    ]
+  },
+  "dependencies": {},
+  "discovery": "manual",
+  "discovery_ignore": [],
+  "entry_limits": {
+    "AGENTS.md": 200,
+    "CLAUDE.md": 200
+  },
+  "evidence": {
+    "required": [
+      "revision",
+      "command",
+      "result"
+    ],
+    "ui": {
+      "argv": [],
+      "baseline_dir": "",
+      "screens": [],
+      "timeout": 120
+    }
+  },
+  "gates": {
+    "test": [
+      "usb-test",
+      "coverage"
+    ],
+    "lint": [
+      "go-vet"
+    ],
+    "build": [
+      "go-build"
+    ]
+  },
+  "guard": {
+    "protected_files": [
+      ".harness/profile.json",
+      "scripts/harness",
+      ".githooks/**",
+      ".github/workflows/**",
+      ".gitlab-ci.yml",
+      ".gitlab/**"
+    ]
+  },
+  "packages": {
+    "code_review_expert": {
+      "commit": "08b6572ef108f22d4e8a3ecf9182a4bbef097744",
+      "path": "skills/code-review-expert",
+      "repo": "https://github.com/sanyuan0704/sanyuan-skills.git",
+      "version": "08b6572ef108f22d4e8a3ecf9182a4bbef097744"
+    },
+    "goalrun": {
+      "commit": "3b2d581e8e106b887f2970cfe6b780589350e4c4",
+      "path": ".agents/skills/goalrun",
+      "plugin_glob": ".codex/plugins/cache/*/proveit/{version}/.agents/skills/goalrun/scripts/goalrun.py",
+      "repo": "https://github.com/xtieume/proveit.git",
+      "scripts_sha256": "b12c3cf50f49fb8690d7419ff9bf4ff74b8b17fb411b2210d91b78aa8f1909e7",
+      "version": "2.1.5"
+    }
+  },
+  "product_paths": [
+    "main.go",
+    "internal/**",
+    "static/**",
+    "Dockerfile",
+    "compose*.yaml"
+  ],
+  "project": {
+    "components": [
+      "."
+    ],
+    "name": "ytu"
+  },
+  "release": {},
+  "review": {
+    "required": true
+  },
+  "schema": 2,
+  "skill_lint": {
+    "enabled": false,
+    "max_lines": 500
+  },
+  "specs": {
+    "dir": "docs/specs",
+    "registry": ".harness/features",
+    "template": "docs/specs/_template.md"
+  },
+  "tests": {
+    "roots": [
+      "internal",
+      "tests"
+    ]
+  },
+  "verification": {
+    "adapter": ".harness/verify.sh"
+  }
+}

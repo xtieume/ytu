@@ -1,321 +1,320 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>ytu — YouTube Downloader</title>
-  <link rel="stylesheet" href="/style.css"/>
+  <title>ytu · Music Library</title>
+  <link rel="icon" href="/design/icon.svg" type="image/svg+xml"/>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/design.css"/>
+  <link rel="stylesheet" href="/handoff.css"/>
 </head>
-<body>
-  <div class="app">
-    <!-- Header -->
-    <header class="header">
-      <div class="header-inner">
-        <div class="logo" id="logo" title="Downloads" style="cursor:pointer">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15V19a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          <span>ytu</span>
-        </div>
-        <nav class="tabs">
-          <button class="tab active" data-tab="downloads" data-i18n="nav.downloads">Downloads</button>
-          <button class="tab" data-tab="history"   data-i18n="nav.history">History</button>
-          <button class="tab" data-tab="settings"  data-i18n="nav.settings">Settings</button>
-        </nav>
+<body class="ytu light"><div class="sky" aria-hidden="true"><div class="o1"></div><div class="o2"></div><div class="o3"></div></div>
+  <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-disc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="17" cy="16" r="2.5"></circle><path d="M9 18V6l10.500-2v12"></path></g></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M10 4v16M15 4.500l4 15"></path></g></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C5 15.5 2.5 12 2.5 8.5A5 5 0 0 1 12 6.5 5 5 0 0 1 21.5 8.5C21.5 12 19 15.5 12 20.5z"></path></g></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></g></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 12a8.500 8.500 0 1 0 2.800-6.300L3.500 8M3.500 3.500V8H8M12 7.500V12l3 2"></path></g></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 5.800v12.400L17.800 12z"></path></g></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><g fill="currentColor"><rect x="6" y="4.500" width="4.400" height="15" rx="2"></rect><rect x="13.600" y="4.500" width="4.400" height="15" rx="2"></rect></g></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6.800v10.400L9.800 12zM5.200 6.500v11"></path></g></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><g fill="currentColor" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6.800v10.400L14.200 12zM18.800 6.500v11"></path></g></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 14l3.500 3.500L18 21M18 3l3.500 3.500L18 10M2.500 17.500h1.700a4 4 0 0 0 3.300-1.800l5-7.400a4 4 0 0 1 3.300-1.800h5.200M2.500 6.500h1.700a4 4 0 0 1 3.300 1.800l.5.800M21 17.500h-5.200a4 4 0 0 1-3.300-1.800l-.4-.600"></path></g></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.500L20.500 6 17 9.500M3.500 11.500V10a4 4 0 0 1 4-4h13M7 21.500L3.500 18 7 14.500M20.500 12.500V14a4 4 0 0 1-4 4h-13"></path></g></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h9M4 18h9M17 12.500v6l4-3z"></path></g></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5.500L6.800 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.800l4.200 3.500zM15 9.300a4 4 0 0 1 0 5.400M17.800 6.500a8 8 0 0 1 0 11"></path></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v5h-5M20 10a8 8 0 1 0 .300 4.500"></path></g></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"></path></g></symbol>
+    <symbol id="i-language" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M3.500 12h17M12 3.500c3 3.500 3 13.500 0 17M12 3.500c-3 3.500-3 13.500 0 17"></path></g></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 5h17v11h-17zM8.500 20h7M12 16v4"></path></g></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 3 0l.500.500a2 2 0 0 1 0 3L8.500 19z"></path><path d="M14.500 6l3.500 3.500"></path></g></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"></path></g></symbol>
+    <symbol id="i-cover" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9.5" r="1.3"></circle><path d="M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5"></path></g></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.500.5l3-3a5 5 0 0 0-7-7l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"></path></g></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"></path></g></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L2.800 20h18.400zM12 10v4.500M12 17.300h.1"></path></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"></path></g></symbol>
+    <symbol id="i-usb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="20" r="1.8"></circle><circle cx="7" cy="9" r="1.5"></circle><rect x="15.300" y="4.800" width="3.400" height="3.200"></rect><path d="M12 18V3.500M9.600 6L12 3.500 14.400 6M12 15.500l-5-3v-2M12 12.500l5-3V8"></path></g></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.500a4.500 4.500 0 0 1-.6-9A6 6 0 0 1 18 8.600a5 5 0 0 1-.4 9.900z"></path></g></symbol>
+    <symbol id="i-tick" viewBox="0 0 22 22"><path d="M5.500 11.500l3.800 3.800L16.500 7.500" fill="none" stroke="var(--pt)" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></g></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></g></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"></path></g></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 9.500l5-5 5 5M5 20h14"></path></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"></path></g></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4zM2.500 19.500h19"></path></g></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4.500 4.500V21H6zM14 3v4.500h4.500M9 12.500h6M9 16.500h6"></path></g></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.500h16v6H4zM4 13.500h16v6H4zM7.500 7.500h.1M7.500 16.500h.1"></path></g></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></g></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></g></symbol>
+    <symbol id="i-eject" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l7 8.500H5zM5 18.500h14"></path></g></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"></path></g></symbol>
+    <symbol id="i-two" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></g></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></g></symbol>
+  </svg>
+    <header class="top">
+      <button type="button" class="logo" id="logo" aria-label="ytu"><img src="/design/logo-light.svg" alt="ytu"/><img src="/design/logo-dark.svg" alt="" aria-hidden="true"/></button>
+      <nav class="nav" aria-label="Navigation" data-i18n-label="preferences.navigation">
+          <div class="pill"></div>
+          <button class="tab active" data-tab="library"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-library"/></svg><span data-i18n="music.library">Library</span></button>
+          <button class="tab" data-tab="favorites"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg><span data-i18n="music.favorites">Favorites</span></button>
+          <button class="tab" data-tab="sync"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-sync"/></svg><span data-i18n="design.sync">Sync</span></button>
+          <button class="tab" data-tab="history"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-history"/></svg><span data-i18n="nav.history">History</span></button>
+          <button class="tab" data-tab="settings"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="nav.settings">Settings</span></button>
+      </nav>
+      <div class="find">
+        <form class="library-search box glass" id="library-search">
+          <label class="track-search">
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="url-input" type="text" inputmode="search" autocomplete="off" spellcheck="false"
+                   data-i18n-placeholder="music.search_or_url" data-i18n-label="music.search_or_url"
+                   placeholder="Search or paste a link" aria-label="Search or paste a link"/>
+          </label>
+          <button type="button" id="paste-link" class="paste"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#i-paste"/></svg><span data-i18n="design.paste">Paste link</span></button>
+          <button type="submit" class="paste" id="btn-fetch" data-i18n="music.open_link" hidden>Open link</button>
+        </form>
+        <section class="pop glass" id="import-panel" data-i18n-label="music.open_link" aria-label="Open link" hidden>
+          <div class="who" id="link-loading" role="status" hidden><div class="sk"></div><div><b data-i18n="link.loading">Reading the link</b><span class="mu" data-i18n="link.loading_detail">This usually takes a few seconds</span></div></div>
+          <div class="add-error" id="add-error" role="alert" hidden>
+            <div class="msg"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-warning"/></svg><div><b id="add-error-msg"></b><p id="add-error-detail"></p></div></div>
+            <details class="raw" id="add-error-raw" hidden><summary data-i18n="link.raw_error">Show the original error</summary><pre></pre></details>
+            <div class="ft">
+              <button type="button" class="go" id="add-error-retry" data-i18n="job.retry" hidden>Retry</button>
+              <button type="button" class="gh" id="add-error-close" data-i18n="link.clear">Clear this link</button>
+            </div>
+          </div>
+          <div class="preview" id="preview" hidden>
+            <div class="who">
+              <img id="preview-thumb" src="" alt=""/>
+              <div><b id="preview-title"></b><span class="mu" id="preview-channel"></span></div>
+              <button type="button" class="ib" id="btn-cancel-preview" data-i18n-label="add.cancel" aria-label="Cancel"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="ft" id="preview-owned" hidden>
+              <button type="button" class="go" id="btn-play-owned"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="link.play">Play now</span></button>
+              <button type="button" class="gh" id="btn-version-owned" data-i18n="link.other_version">Get another version</button>
+            </div>
+            <div class="fqs" id="fq-chips"></div>
+            <div class="ln" id="folder-line" hidden><span data-i18n="link.folder">Folder</span><span id="folder-choice"></span></div>
+            <button type="button" class="go" id="btn-download"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="add.download">Download</span></button>
+          </div>
+          <div class="url-choice" id="url-choice" hidden>
+            <b data-i18n="choice.message">This URL has a playlist attached. What do you want to download?</b>
+            <div class="ft">
+              <button type="button" class="go" id="btn-choice-single" data-i18n="choice.single">This video only</button>
+              <button type="button" class="gh" id="btn-choice-playlist" data-i18n="choice.playlist">Full playlist</button>
+              <button type="button" class="gh" id="btn-choice-cancel" data-i18n="choice.cancel">Cancel</button>
+            </div>
+          </div>
+        </section>
       </div>
+      <button class="ib" type="button" id="drive-user" hidden></button>
+      <button class="ib" type="button" id="language-switch" data-i18n-label="preferences.switch_language" aria-label="Chuyển sang tiếng Việt"><span class="lang" aria-hidden="true">VI</span></button>
+      <button class="ib" type="button" id="theme-switch" role="switch" aria-checked="false"
+              aria-label="Dark mode" data-i18n-label="preferences.dark_mode"><svg class="icon theme-sun" width="22" height="22" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon theme-moon" width="22" height="22" aria-hidden="true"><use href="#i-moon"/></svg></button>
     </header>
 
-    <!-- Main content -->
     <main class="main">
-
-      <!-- ===== Downloads Tab ===== -->
-      <section class="tab-content active" id="tab-downloads">
-
-        <!-- Dependency warnings -->
-        <div id="dep-warn-ytdlp" class="dep-banner dep-banner-error" hidden>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" flex-shrink="0">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          <div class="dep-banner-body">
-            <strong data-i18n="warn.ytdlp_title">yt-dlp not found</strong>
-            <span data-i18n="warn.ytdlp_desc">Required for all downloads. Install with:</span>
-            <code>pip install yt-dlp</code>
-            <span data-i18n="warn.or">or</span>
-            <code>brew install yt-dlp</code>
-            <a href="https://github.com/yt-dlp/yt-dlp/releases" target="_blank" rel="noopener" data-i18n="warn.releases">Releases ↗</a>
+      <div id="global-status" hidden></div>
+      <section class="tab-content active" id="tab-library">
+        <section class="emp glass" id="library-empty" hidden>
+          <svg class="icon" width="44" height="44" aria-hidden="true"><use href="#i-disc"/></svg>
+          <h2 data-i18n="empty.title">No tracks yet</h2>
+          <p data-i18n="empty.detail">Paste a YouTube link to download your first track, or bring in music from USB or Google Drive.</p>
+          <div class="ft">
+            <button type="button" class="go" data-paste-link><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-paste"/></svg><span data-i18n="design.paste">Paste link</span></button>
+            <button type="button" class="gh" data-go-view="sync"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-sync"/></svg><span data-i18n="design.sync">Sync</span></button>
           </div>
-        </div>
-        <div id="dep-warn-ffmpeg" class="dep-banner dep-banner-warn" hidden>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-          <div class="dep-banner-body">
-            <strong data-i18n="warn.ffmpeg_title">ffmpeg not found</strong>
-            <span data-i18n="warn.ffmpeg_desc">Needed for thumbnail embedding in MP3. Install with:</span>
-            <code>brew install ffmpeg</code>
-            <a href="https://github.com/FFmpeg/FFmpeg/releases" target="_blank" rel="noopener" data-i18n="warn.releases">Releases ↗</a>
-          </div>
-        </div>
-
-        <div class="add-card">
-          <div class="url-row">
-            <input type="text" id="url-input" data-i18n-placeholder="add.placeholder"
-                   autocomplete="off" spellcheck="false"/>
-            <button class="btn btn-primary" id="btn-fetch" data-i18n="add.btn">Add</button>
-          </div>
-          <div class="add-error" id="add-error" role="alert" hidden>
-            <span id="add-error-msg"></span>
-            <button type="button" class="add-error-close" id="add-error-close" aria-label="Close">×</button>
-          </div>
-
-          <!-- Preview: hidden until URL fetched -->
-          <div class="preview" id="preview" hidden>
-            <img class="preview-thumb" id="preview-thumb" src="" alt=""
-                 onerror="this.style.visibility='hidden'"/>
-            <div class="preview-info">
-              <p class="preview-title" id="preview-title"></p>
-
-              <!-- Format/Quality chips -->
-              <div class="fq-section">
-                <span class="fq-label" data-i18n="add.fq_label">Choose format &amp; quality</span>
-                <div class="fq-chips" id="fq-chips"><!-- rendered by JS --></div>
-              </div>
-
-              <div class="preview-actions">
-                <button class="btn btn-success" id="btn-download" data-i18n="add.download">Download</button>
-                <button class="btn btn-ghost"   id="btn-cancel-preview" data-i18n="add.cancel">Cancel</button>
-              </div>
+        </section>
+        <div class="library-layout scr" id="library-layout">
+          <section class="turntable" id="latest-track" aria-labelledby="latest-title" hidden>
+            <div class="stagebox"><div class="stage">
+              <div class="slide out"><canvas id="disc-visualizer" width="680" height="680" aria-hidden="true"></canvas><div id="vinyl-disc" class="disc" aria-hidden="true"></div><div class="shine"></div></div>
+              <div class="sleeve"><div id="latest-art" class="latest-art art"><svg class="icon" width="64" height="64" aria-hidden="true"><use href="#i-disc"/></svg></div><button type="button" class="swap" id="stage-cover" data-i18n-label="design.cover_edit" aria-label="Edit cover" hidden><svg class="icon" width="26" height="26" aria-hidden="true"><use href="#i-cover"/></svg></button></div>
+              <svg class="arm" viewBox="0 0 90 220" width="90" height="220" aria-hidden="true"><circle cx="64" cy="16" r="14" fill="#C9D6CD"/><circle cx="64" cy="16" r="6" fill="#F4F9F5"/><path d="M64 16V128L34 178" fill="none" stroke="#C9D6CD" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 168L26 190" fill="none" stroke="#32DF70" stroke-width="13" stroke-linecap="round"/></svg>
+            </div></div>
+            <div class="now"><h2 id="latest-title"></h2><p class="mu" id="latest-format"></p></div>
+            <div class="acts">
+              <button type="button" class="go" id="play-library" disabled><span class="mv"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-play"/></svg></span><span data-i18n="music.play_all">Play all</span></button>
+              <button class="gh" type="button" data-go-view="sync"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-sync"/></svg><span data-i18n="design.sync">Sync</span></button>
             </div>
-          </div>
+          </section>
 
-          <!-- Mixed URL choice -->
-          <div class="url-choice" id="url-choice" hidden>
-            <p class="url-choice-label" data-i18n="choice.message">This URL has a playlist attached…</p>
-            <div class="url-choice-btns">
-              <button class="btn btn-primary" id="btn-choice-single"   data-i18n="choice.single">This video only</button>
-              <button class="btn btn-ghost"   id="btn-choice-playlist" data-i18n="choice.playlist">Full playlist</button>
-              <button class="btn btn-ghost"   id="btn-choice-cancel"   data-i18n="choice.cancel">Cancel</button>
+          <section class="library-content panel glass" id="library-panel" aria-labelledby="track-heading">
+            <div class="ph">
+              <h1 id="track-heading" data-i18n="music.library">Library</h1>
+              <span id="track-count" class="mu"></span>
+              <span id="track-genre" hidden></span>
+              <span id="track-sort"></span>
+              <button id="track-refresh" type="button" class="ib" data-i18n-label="music.refresh" aria-label="Refresh library"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+              <button class="gh sm" type="button" id="arrange" hidden><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="design.arrange">Sort</span></button>
+              <button class="gh sm" type="button" id="bulk-cover" data-i18n-label="design.bulk_cover" aria-label="Cover art" hidden><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-cover"/></svg><span data-i18n="design.bulk_cover">Cover art</span></button>
             </div>
-          </div>
+            <div id="track-status" class="track-status" role="status">
+              <p id="track-status-text" class="mu" data-i18n="music.loading">Loading tracks…</p>
+              <button type="button" id="track-clear-search" class="gh" data-i18n="music.clear_search" hidden>Clear search</button>
+            </div>
+            <ul id="track-list" class="track-list"></ul>
+          </section>
         </div>
+      </section>
+      <section class="tab-content" id="tab-favorites"></section>
+      <section class="tab-content" id="tab-sync"><div id="redesign-sync"></div></section>
 
-        <!-- Job list -->
-        <div class="section-title">
-          <span data-i18n="queue.label">Queue</span>
-          <span id="queue-count" class="badge">0</span>
-        </div>
-        <div class="job-list" id="job-list">
-          <div class="empty-state" id="empty-state">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M21 15V19a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <p data-i18n="queue.empty">Paste a YouTube URL above to get started</p>
+      <section class="tab-content set" id="tab-settings">
+        <h1 data-i18n="nav.settings">Settings</h1>
+        <div class="cols">
+          <div class="settings-column">
+            <section class="settings-group grp">
+              <h2><svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="settings.download">Download</span></h2>
+              <div class="settings-section card glass">
+                <div class="ln"><span data-i18n="settings.output_dir">Output folder</span><span class="val"><span id="dir-path-text">—</span><button type="button" class="gh sm" id="btn-change-dir" data-i18n-label="settings.change_music" aria-label="Change music folder"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="settings.change">Change</span></button></span></div>
+                <div class="ln"><span data-i18n="settings.concurrency">Concurrent downloads</span><div class="num">
+                  <button type="button" data-stepper="s-concurrency" data-step="-1" data-i18n-label="settings.decrease" aria-label="Decrease"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  <input type="number" id="s-concurrency" min="1" max="10" value="3" data-i18n-label="settings.concurrency" aria-label="Concurrent downloads"/>
+                  <button type="button" data-stepper="s-concurrency" data-step="1" data-i18n-label="settings.increase" aria-label="Increase"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-add"/></svg></button>
+                </div></div>
+                <div class="ln"><span data-i18n="settings.embed_thumb">Embed cover art into MP3</span><span class="tick"><input type="checkbox" id="s-embed-thumbnail" data-i18n-label="settings.embed_thumb" aria-label="Embed cover art into MP3"/><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-tick"/></svg></span></div>
+              </div>
+            </section>
+            <section class="settings-group grp">
+              <h2><svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-disc"/></svg><span data-i18n="settings.import_defaults">Defaults for new links</span></h2>
+              <div class="settings-section card glass">
+                <div id="fq-chips-default"></div>
+              </div>
+            </section>
+          </div>
+          <div class="settings-column">
+            <section class="settings-group grp">
+              <h2><svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-theme"/></svg><span data-i18n="settings.display">Display</span></h2>
+              <div class="settings-section card glass">
+                <div class="ln"><span data-i18n="preferences.appearance">Appearance</span><div id="theme-options" class="fmt" role="group" data-i18n-label="preferences.appearance" aria-label="Appearance" style="--c: 3">
+                  <span class="thumb" aria-hidden="true"></span>
+                  <button type="button" data-theme-option="light" aria-pressed="true"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#i-sun"/></svg><span data-i18n="preferences.light">Light</span></button>
+                  <button type="button" data-theme-option="dark" aria-pressed="false"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#i-moon"/></svg><span data-i18n="preferences.dark">Dark</span></button>
+                  <button type="button" data-theme-option="system" aria-pressed="false"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#i-theme"/></svg><span data-i18n="preferences.system">System</span></button>
+                </div></div>
+                <div class="ln"><span data-i18n="settings.language">Language</span><span id="s-language"></span></div>
+              </div>
+            </section>
+            <section class="settings-group grp">
+              <h2><svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-doc"/></svg><span data-i18n="settings.logging">Logging</span></h2>
+              <div class="settings-section card glass">
+                <div class="ln"><span data-i18n="settings.log_dir">Log directory</span><span class="val"><span id="logdir-path-text">—</span><button type="button" class="gh sm" id="btn-change-logdir" data-i18n-label="settings.change_logs" aria-label="Change log folder"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="settings.change">Change</span></button></span></div>
+                <div class="ln"><span data-i18n="settings.log_retention">Log retention</span><div class="num">
+                  <button type="button" data-stepper="s-log-retention" data-step="-1" data-i18n-label="settings.decrease" aria-label="Decrease"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  <input type="number" id="s-log-retention" min="1" max="90" value="15" data-i18n-label="settings.log_retention" aria-label="Log retention"/>
+                  <button type="button" data-stepper="s-log-retention" data-step="1" data-i18n-label="settings.increase" aria-label="Increase"><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-add"/></svg></button>
+                </div></div>
+              </div>
+            </section>
+            <section class="settings-group grp">
+              <h2><svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-server"/></svg><span data-i18n="settings.system">System</span></h2>
+              <div class="settings-section card glass">
+                <div class="ln sysinfo">
+                  <span id="si-port">—</span>
+                  <span class="val" id="si-ytdlp"></span>
+                  <span class="val" id="si-ffmpeg"></span>
+                </div>
+                <div class="ln" id="downloader-row" hidden>
+                  <span id="downloader-update-status" role="status"></span>
+                  <button class="gh sm" type="button" id="update-downloader"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="design.update">Update yt-dlp</span></button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
       </section>
 
-      <!-- ===== Settings Tab ===== -->
-      <section class="tab-content" id="tab-settings">
-        <div class="settings-grid">
-
-          <!-- Download -->
-          <div class="settings-section">
-            <h3 class="settings-section-title" data-i18n="settings.download">Download</h3>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label data-i18n="settings.output_dir">Output folder</label>
-                <span class="setting-hint" data-i18n="settings.output_dir_hint">Where downloaded files are saved</span>
-              </div>
-              <div class="setting-control setting-control-wide">
-                <!-- Display mode -->
-                <div class="dir-display" id="dir-display">
-                  <span class="dir-path-text" id="dir-path-text">—</span>
-                  <button class="btn btn-ghost btn-sm" id="btn-change-dir" data-i18n="settings.change">Change</button>
-                </div>
-                <!-- Edit mode -->
-                <div class="dir-edit" id="dir-edit" hidden>
-                  <input type="text" id="s-output-dir" placeholder="~/Downloads/ytu"/>
-                  <button class="btn btn-success btn-sm" id="btn-apply-dir" data-i18n="settings.apply">Apply</button>
-                  <button class="btn btn-ghost btn-sm" id="btn-cancel-dir" data-i18n="add.cancel">Cancel</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label for="s-concurrency" data-i18n="settings.concurrency">Concurrent downloads</label>
-                <span class="setting-hint">
-                  <span data-i18n="settings.concurrency_hint">Max simultaneous downloads</span>
-                  · <span id="s-active-info">—</span>
-                </span>
-              </div>
-              <div class="setting-control">
-                <input type="number" id="s-concurrency" min="1" max="10" value="3"/>
-              </div>
-            </div>
-          </div>
-
-          <!-- Defaults -->
-          <div class="settings-section">
-            <h3 class="settings-section-title" data-i18n="settings.defaults">Defaults</h3>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label data-i18n="settings.default_fq">Default format / quality</label>
-                <span class="setting-hint" data-i18n="settings.default_fq_hint">Pre-selected when adding a URL</span>
-              </div>
-              <div class="setting-control-full">
-                <div class="fq-chips" id="fq-chips-default"><!-- rendered by JS --></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Processing -->
-          <div class="settings-section">
-            <h3 class="settings-section-title" data-i18n="settings.processing">Processing</h3>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label for="s-embed-thumbnail" data-i18n="settings.embed_thumb">Embed thumbnail into MP3</label>
-                <span class="setting-hint" id="s-ffmpeg-status" data-i18n="settings.ffmpeg_found">Requires ffmpeg</span>
-              </div>
-              <div class="setting-control">
-                <label class="toggle">
-                  <input type="checkbox" id="s-embed-thumbnail"/>
-                  <span class="toggle-track"></span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Language -->
-          <div class="settings-section">
-            <h3 class="settings-section-title" data-i18n="settings.language">Language</h3>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label for="s-language" data-i18n="settings.language">Language</label>
-                <span class="setting-hint" data-i18n="settings.language_hint">UI display language</span>
-              </div>
-              <div class="setting-control">
-                <select id="s-language">
-                  <option value="en">English</option>
-                  <option value="vi">Tiếng Việt</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <!-- Logging -->
-          <div class="settings-section">
-            <h3 class="settings-section-title" data-i18n="settings.logging">Logging</h3>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label data-i18n="settings.log_dir">Log directory</label>
-                <span class="setting-hint" data-i18n="settings.log_dir_hint">Where log files are stored</span>
-              </div>
-              <div class="setting-control setting-control-wide">
-                <!-- Display mode -->
-                <div class="dir-display" id="logdir-display">
-                  <span class="dir-path-text" id="logdir-path-text">—</span>
-                  <button class="btn btn-ghost btn-sm" id="btn-change-logdir" data-i18n="settings.change">Change</button>
-                </div>
-                <!-- Edit mode -->
-                <div class="dir-edit" id="logdir-edit" hidden>
-                  <input type="text" id="s-log-dir" placeholder="./logs"/>
-                  <button class="btn btn-success btn-sm" id="btn-apply-logdir" data-i18n="settings.apply">Apply</button>
-                  <button class="btn btn-ghost btn-sm" id="btn-cancel-logdir" data-i18n="add.cancel">Cancel</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div class="setting-label">
-                <label for="s-log-retention" data-i18n="settings.log_retention">Log retention</label>
-                <span class="setting-hint" data-i18n="settings.log_retention_hint">Days to keep log files</span>
-              </div>
-              <div class="setting-control">
-                <input type="number" id="s-log-retention" min="1" max="365" value="15"/>
-              </div>
-            </div>
-          </div>
-
-          <!-- System info -->
-          <div class="settings-section">
-            <h3 class="settings-section-title" data-i18n="settings.system">System</h3>
-            <div class="sysinfo-grid">
-              <div class="sysinfo-item">
-                <span class="sysinfo-label" data-i18n="sys.port">Port</span>
-                <span class="sysinfo-value" id="si-port">—</span>
-              </div>
-              <div class="sysinfo-item">
-                <span class="sysinfo-label" data-i18n="sys.ytdlp">yt-dlp</span>
-                <span class="sysinfo-value" id="si-ytdlp">—</span>
-              </div>
-              <div class="sysinfo-item">
-                <span class="sysinfo-label" data-i18n="sys.ffmpeg">ffmpeg</span>
-                <span class="sysinfo-value" id="si-ffmpeg">—</span>
-              </div>
-            </div>
-          </div>
-
-
-        </div>
-      </section>
-
-      <!-- ===== History Tab ===== -->
       <section class="tab-content" id="tab-history">
-        <div class="history-header">
-          <span class="section-title" data-i18n="history.label">History</span>
-          <button class="btn btn-danger-ghost" id="btn-clear-history" data-i18n="history.clear">Clear All</button>
-        </div>
-        <div class="job-list" id="history-list">
-          <div class="empty-state">
-            <p data-i18n="history.empty">No downloads yet</p>
+        <div class="panel glass">
+          <div class="ph">
+            <h1 data-i18n="history.label">History</h1>
+            <button type="button" class="gh sm del" id="btn-clear-history"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="history.clear">Clear All</span></button>
           </div>
+          <div id="job-list"></div>
+          <div id="history-list"></div>
         </div>
       </section>
-
     </main>
-  </div>
 
-  <!-- Playlist Modal -->
-  <div class="modal-overlay" id="playlist-modal" hidden>
-    <div class="modal">
-      <div class="modal-header">
-        <h2 data-i18n="playlist.title">Playlist</h2>
-        <button class="modal-close" id="btn-close-playlist">✕</button>
+  <footer class="player foot" aria-label="Player" data-i18n-label="music.player">
+    <section id="play-queue" class="queue glass" aria-labelledby="queue-heading" hidden>
+      <div class="dh"><div><h2 id="queue-heading" data-i18n="music.up_next">Up next</h2></div><button type="button" class="ib" id="queue-close" data-i18n-label="music.close" aria-label="Close"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <p id="play-queue-empty" class="mu" data-i18n="music.queue_empty">No tracks yet. Use the plus button next to a track to add it.</p>
+      <ol id="play-queue-list"></ol>
+    </section>
+    <div class="deck glass">
+      <div class="wave"><canvas id="waveform" aria-hidden="true"></canvas>
+        <input id="player-seek" type="range" min="0" max="0" step="0.1" value="0" disabled data-i18n-label="music.seek" aria-label="Playback position"/>
       </div>
-      <div class="modal-toolbar">
-        <label><input type="checkbox" id="chk-select-all"/>
-          <span data-i18n="playlist.select_all">Select All</span>
-        </label>
-        <span id="playlist-count" class="badge"></span>
-      </div>
-      <div class="playlist-warning" id="playlist-warning" hidden></div>
-      <div class="playlist-items" id="playlist-items"></div>
-      <div class="modal-footer">
-        <!-- Format/quality chips inside playlist modal -->
-        <div class="fq-chips fq-chips-sm" id="fq-chips-playlist"><!-- rendered by JS --></div>
-        <button class="btn btn-success" id="btn-download-playlist" data-i18n="playlist.download">Download Selected</button>
+      <div class="ctl">
+        <div class="now-playing who">
+          <div class="player-art art" id="player-art"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-disc"/></svg></div>
+          <div class="now-playing-info"><b id="player-title" data-i18n="music.no_track">No track playing</b><span class="mu" id="player-format" hidden></span></div>
+        </div>
+        <div class="transport mid">
+          <button class="ib alt" id="player-shuffle" type="button" aria-pressed="false" data-i18n-label="music.shuffle" aria-label="Shuffle"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+          <button class="ib" id="player-prev" type="button" disabled data-i18n-label="music.previous" aria-label="Previous"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button class="go big" id="player-play" type="button" disabled aria-label="Play"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-play"/></svg></button>
+          <button class="ib" id="player-next" type="button" disabled data-i18n-label="music.next" aria-label="Next"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="ib alt" id="player-repeat" type="button" aria-pressed="false" data-i18n-label="music.repeat" aria-label="Repeat track"><svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-repeat"/></svg></button>
+        </div>
+        <div class="end">
+          <span class="player-time"><span id="player-elapsed">0:00</span> / <span id="player-duration">0:00</span></span>
+          <button class="ib" id="queue-toggle" type="button" aria-controls="play-queue" aria-expanded="false" data-i18n-label="music.up_next" aria-label="Up next"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-queue"/></svg><span class="badge" id="queue-badge" hidden></span></button>
+          <label class="volume"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-volume"/></svg><input id="player-volume" type="range" min="0" max="1" step="0.01" value="1" data-i18n-label="music.volume" aria-label="Volume"/></label>
+        </div>
+        <audio id="library-audio" preload="metadata"></audio>
       </div>
     </div>
-  </div>
+  </footer>
 
-  <!-- Page loading overlay (playlist fetch / slow operations) -->
-  <div class="page-loading" id="page-loading" hidden>
-    <div class="page-loading-box">
-      <span class="spinner"></span>
-      <span data-i18n="add.fetching">Fetching…</span>
+  <dialog class="ovd" id="playlist-modal" aria-labelledby="playlist-modal-title">
+    <div class="dlg">
+      <div class="dh"><div><h2 id="playlist-modal-title" data-i18n="playlist.title">Playlist</h2></div><button type="button" class="ib" id="btn-close-playlist" data-i18n-label="design.close" aria-label="Close" autofocus><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="ball"><label><span class="tick"><input type="checkbox" id="chk-select-all"/><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-tick"/></svg></span><span data-i18n="playlist.select_all">Select All</span></label><span id="playlist-count" class="mu"></span></div>
+      <p class="warn" id="playlist-warning" role="status" hidden></p>
+      <div class="bk" id="playlist-items"></div>
+      <div class="fqs" id="fq-chips-playlist"></div>
+      <div class="ln" id="folder-line-playlist" hidden><span data-i18n="link.folder">Folder</span><span id="folder-choice-playlist"></span></div>
+      <div class="ft fin"><span class="sp"></span><button type="button" class="go" id="btn-download-playlist"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="playlist.download">Download Selected</span></button></div>
     </div>
-  </div>
+  </dialog>
 
+  <dialog class="ovd" id="folder-dialog" aria-labelledby="folder-dialog-title">
+    <div class="dlg">
+      <div class="dh"><div><h2 id="folder-dialog-title">Choose folder</h2></div><button type="button" class="ib" id="folder-cancel" data-i18n-label="design.close" aria-label="Close"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="dirs">
+        <button type="button" id="folder-up"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-left"/></svg><span data-i18n="settings.folder_up">Up</span></button>
+        <div id="folder-children"></div>
+      </div>
+      <label class="fld"><span data-i18n="settings.folder_path">Path</span><span class="fi"><input type="text" id="folder-path" autocomplete="off" spellcheck="false"/></span></label>
+      <p id="folder-message" class="mu" role="status"></p>
+      <div class="ft">
+        <label class="opt" id="folder-move-option" hidden><span class="tick"><input type="checkbox" id="folder-move"/><svg class="icon" width="22" height="22" aria-hidden="true"><use href="#i-tick"/></svg></span><span data-i18n="settings.folder_move">Move existing music</span></label>
+        <span class="sp"></span>
+        <button type="button" class="go" id="folder-use"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="settings.folder_use">Use this folder</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="ovd" id="song-dialog" aria-labelledby="song-dialog-title">
+    <div class="dlg">
+      <div class="dh"><div><h2 id="song-dialog-title"></h2><span class="mu" id="song-dialog-artist"></span></div><button class="ib" type="button" id="song-close" data-i18n-label="design.close" aria-label="Close"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div id="song-dialog-content"></div>
+    </div>
+  </dialog>
+  <script src="/ui.js"></script>
   <script src="/app.js"></script>
+  <script src="/usb.js"></script>
+  <script src="/redesign-sync.js"></script>
+  <script src="/song-actions.js"></script>
+  <script src="/library.js"></script>
+  <script src="/visualizer.js"></script>
 </body>
 </html>

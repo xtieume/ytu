@@ -1,0 +1,25 @@
+{
+  "allowed_paths": [
+    "static/**",
+    "internal/**",
+    "main.go",
+    "main_test.go",
+    "README.md",
+    "README.en.md",
+    "tests/**",
+    "docs/specs/F-0003/**",
+    ".harness/features/F-0003/**",
+    ".harness/index.json"
+  ],
+  "dependencies": [],
+  "id": "F-0003",
+  "required_checks": [
+    "go-test",
+    "usb-test",
+    "ui-test",
+    "go-vet",
+    "go-build",
+    "coverage"
+  ],
+  "revision": 10
+}

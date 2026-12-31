@@ -62,6 +62,10 @@ func HasFFmpeg() bool {
 
 // HasYtdlp returns true if yt-dlp is available in PATH.
 func HasYtdlp() bool {
-	_, err := exec.LookPath("yt-dlp")
+	executable := "yt-dlp"
+	if updatedDownloader.Load() != nil {
+		executable = "python3"
+	}
+	_, err := exec.LookPath(executable)
 	return err == nil
 }

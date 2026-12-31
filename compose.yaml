@@ -1,0 +1,39 @@
+services:
+  ytu:
+    image: ytu:local
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      YTU_OUTPUT_LABEL: "${YTU_DOWNLOADS_SOURCE:-}"
+      YTU_AUTH_USER: "${YTU_AUTH_USER:-}"
+      YTU_AUTH_PASSWORD: "${YTU_AUTH_PASSWORD:-}"
+      YTU_DRIVE_CLIENT_ID: "${YTU_DRIVE_CLIENT_ID:-}"
+      YTU_DRIVE_CLIENT_SECRET: "${YTU_DRIVE_CLIENT_SECRET:-}"
+      YTU_DRIVE_TOKEN_KEY: "${YTU_DRIVE_TOKEN_KEY:-}"
+      YTU_DRIVE_REDIRECT_URL: "${YTU_DRIVE_REDIRECT_URL:-}"
+      YTU_DRIVE_FOLDER_ID: "${YTU_DRIVE_FOLDER_ID:-}"
+    ports:
+      - "${YTU_BIND_IP:-127.0.0.1}:${YTU_PORT:-8080}:8080"
+    volumes:
+      - "${YTU_DATA_SOURCE:-ytu-data}:/data"
+      - "${YTU_DOWNLOADS_SOURCE:-ytu-downloads}:/downloads"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import base64, os;
+          from urllib.request import Request, urlopen;
+          credentials = os.environ['YTU_AUTH_USER'] + ':' + os.environ['YTU_AUTH_PASSWORD'];
+          authorization = 'Basic ' + base64.b64encode(credentials.encode()).decode();
+          urlopen(Request('http://127.0.0.1:8080/api/settings', headers={'Authorization': authorization}), timeout=3).close()
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  ytu-data:
+  ytu-downloads:

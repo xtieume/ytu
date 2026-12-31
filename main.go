@@ -2,13 +2,18 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"embed"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -24,12 +29,62 @@ import (
 //go:embed all:static
 var staticFiles embed.FS
 
+type appOptions struct {
+	port           int
+	outputDir      string
+	maxConcurrency int
+	noBrowser      bool
+	dataDir        string
+	explicitOutput bool
+}
+
+func parseAppOptions(args []string, diagnostics io.Writer) (appOptions, error) {
+	var options appOptions
+	flags := flag.NewFlagSet("ytu", flag.ContinueOnError)
+	flags.SetOutput(diagnostics)
+	flags.IntVar(&options.port, "port", 8080, "HTTP server port")
+	flags.StringVar(&options.outputDir, "output", defaultOutputDir(), "Download output directory")
+	flags.IntVar(&options.maxConcurrency, "concurrency", 3, "Max concurrent downloads")
+	flags.BoolVar(&options.noBrowser, "no-browser", false, "Do not open browser automatically")
+	flags.StringVar(&options.dataDir, "data-dir", "", "Directory for settings, history and default logs")
+	if err := flags.Parse(args); err != nil {
+		return options, err
+	}
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "output" {
+			options.explicitOutput = true
+		}
+	})
+	return options, nil
+}
+
 func main() {
-	port := flag.Int("port", 8080, "HTTP server port")
-	outputDir := flag.String("output", defaultOutputDir(), "Download output directory")
-	maxConc := flag.Int("concurrency", 3, "Max concurrent downloads")
-	noBrowser := flag.Bool("no-browser", false, "Do not open browser automatically")
-	flag.Parse()
+	options, err := parseAppOptions(os.Args[1:], os.Stderr)
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+	if err != nil {
+		os.Exit(2)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", options.port))
+	if err != nil {
+		log.Fatalf("server error: %v", err)
+	}
+	if err := run(ctx, listener, options); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context, listener net.Listener, options appOptions) error {
+	defer listener.Close()
+	authUser := os.Getenv("YTU_AUTH_USER")
+	authPassword := os.Getenv("YTU_AUTH_PASSWORD")
+	if (authUser == "") != (authPassword == "") || strings.Contains(authUser, ":") {
+		return errors.New("set both YTU_AUTH_USER and YTU_AUTH_PASSWORD, and use a username without a colon")
+	}
 
 	// Settings live next to the binary (resolved, not CWD)
 	configDir := "."
@@ -48,33 +103,40 @@ func main() {
 		log.Println("[warn] ffmpeg not found in PATH. Thumbnail embedding will be skipped.")
 	}
 
-	// Ensure output directory exists
-	if err := os.MkdirAll(*outputDir, 0o755); err != nil {
-		log.Fatalf("cannot create output dir %s: %v", *outputDir, err)
-	}
-
-	// History lives in ~/.config/ytu/ (persistent across reinstalls)
+	// History lives in ~/.config/ytu/ (persistent across reinstalls).
 	home, _ := os.UserHomeDir()
 	historyDir := filepath.Join(home, ".config", "ytu")
+	if options.dataDir != "" {
+		configDir = options.dataDir
+		historyDir = options.dataDir
+	}
+
+	// Create the default on first launch. Treat an explicitly selected path or
+	// a missing directory for an existing library as unavailable.
+	if !options.explicitOutput && !hasLibraryState(configDir, historyDir) {
+		if err := os.MkdirAll(options.outputDir, 0o755); err != nil {
+			return fmt.Errorf("cannot create output dir %s: %w", options.outputDir, err)
+		}
+	}
 
 	history, err := internal.NewHistoryStore(historyDir)
 	if err != nil {
-		log.Fatalf("history store: %v", err)
+		return fmt.Errorf("history store: %w", err)
 	}
 
 	defaultLogDir, _ := filepath.Abs(filepath.Join(configDir, "logs"))
 	settings, err := internal.NewSettingsStore(configDir, internal.Settings{
-		OutputDir:        *outputDir,
-		MaxConcurrent:    *maxConc,
+		OutputDir:        options.outputDir,
+		MaxConcurrent:    options.maxConcurrency,
 		DefaultFormat:    "mp3",
 		DefaultQuality:   "128k",
 		EmbedThumbnail:   true,
-		Language:         "en",
+		Language:         "vi",
 		LogDir:           defaultLogDir,
 		LogRetentionDays: 15,
 	})
 	if err != nil {
-		log.Fatalf("settings store: %v", err)
+		return fmt.Errorf("settings store: %w", err)
 	}
 
 	// Start daily-rotating logger
@@ -83,31 +145,79 @@ func main() {
 	if err != nil {
 		log.Printf("[warn] cannot initialize log manager: %v", err)
 	} else {
-		log.SetOutput(io.MultiWriter(os.Stderr, logMgr))
-		defer logMgr.Close()
+		previous := log.Writer()
+		log.SetOutput(io.MultiWriter(previous, logMgr))
+		defer func() {
+			log.SetOutput(previous)
+			_ = logMgr.Close()
+		}()
 	}
 
-	if err := os.MkdirAll(settings.Get().OutputDir, 0o755); err != nil {
-		log.Printf("[warn] cannot create output dir: %v", err)
+	catalog, err := internal.NewCatalog(historyDir)
+	if err != nil {
+		return fmt.Errorf("library catalog: %w", err)
 	}
-
-	queue := internal.NewJobQueue()
+	queue, err := internal.OpenJobQueue(configDir)
+	if err != nil {
+		return fmt.Errorf("download queue: %w", err)
+	}
 	hub := internal.NewHub()
-	worker := internal.NewWorker(*maxConc, queue, hub, history, settings)
+	worker := internal.NewWorker(cfg.MaxConcurrent, queue, hub, history, settings)
+	worker.Catalog = catalog
+	worker.Resume()
+	defer worker.Close()
+	syncService, err := internal.NewSyncService(settings, configDir)
+	if err != nil {
+		return fmt.Errorf("sync service: %w", err)
+	}
 
+	outputRoot, err := filepath.Abs(options.outputDir)
+	if err != nil {
+		return fmt.Errorf("resolve output root: %w", err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
 	srv := &internal.Server{
-		Queue:      queue,
-		Worker:     worker,
-		Hub:        hub,
-		History:    history,
-		Settings:   settings,
-		LogManager: logMgr,
-		Port:       *port,
+		Queue:       queue,
+		Worker:      worker,
+		Hub:         hub,
+		History:     history,
+		Settings:    settings,
+		Catalog:     catalog,
+		Updater:     internal.OpenDownloadUpdater(configDir),
+		Sync:        syncService,
+		LogManager:  logMgr,
+		Port:        port,
+		OutputRoot:  outputRoot,
+		OutputLabel: os.Getenv("YTU_OUTPUT_LABEL"),
+		LogRoot:     defaultLogDir,
 	}
 
 	mux := http.NewServeMux()
 
+	syncService.DisplayPath = srv.OutputDisplayPath
+	syncService.UseCatalog(catalog, history)
+	syncService.Register(mux)
+	mux.HandleFunc("GET /api/arrange", srv.HandleArrange)
+	mux.HandleFunc("POST /api/arrange", srv.HandleArrangeApply)
+	mux.HandleFunc("POST /api/genres", srv.HandleGenres)
+	mux.HandleFunc("PATCH /api/songs/{id}", srv.HandleSongPatch)
+	mux.HandleFunc("DELETE /api/songs/{id}", srv.HandleSongDelete)
+	mux.HandleFunc("POST /api/songs/{id}/restore", srv.HandleSongRestore)
+	mux.HandleFunc("GET /api/songs/{id}/covers", srv.HandleCoverSearch)
+	mux.HandleFunc("PUT /api/songs/{id}/cover", srv.HandleCoverApply)
+	mux.HandleFunc("POST /api/songs/{id}/redownload", srv.HandleRedownload)
+	mux.HandleFunc("POST /api/covers/search", srv.HandleBatchCoverSearch)
+	mux.HandleFunc("POST /api/covers/apply", srv.HandleBatchCoverApply)
+	mux.HandleFunc("GET /api/download-system", srv.HandleDownloadSystem)
+	mux.HandleFunc("POST /api/download-system/update", srv.HandleUpdateDownloader)
+	mux.HandleFunc("DELETE /api/history/{id}", srv.HandleDeleteHistory)
+	mux.HandleFunc("POST /api/folders/check", srv.HandleCheckFolder)
+
 	mux.HandleFunc("/api/pick-dir", method("GET", srv.HandlePickDir))
+	mux.HandleFunc("GET /api/library", srv.HandleLibrary)
+	mux.HandleFunc("GET /api/artwork", srv.HandleArtwork)
+	mux.HandleFunc("GET /api/folders", srv.HandleFolders)
+	mux.HandleFunc("GET /api/audio", srv.HandleAudio)
 	mux.HandleFunc("/api/info", method("POST", srv.HandleInfo))
 	mux.HandleFunc("/api/playlist", method("POST", srv.HandlePlaylist))
 	mux.HandleFunc("/api/download", method("POST", srv.HandleDownload))
@@ -141,7 +251,7 @@ func main() {
 		switch r.Method {
 		case http.MethodGet:
 			srv.HandleGetSettings(w, r)
-		case http.MethodPost:
+		case http.MethodPost, http.MethodPatch:
 			srv.HandleUpdateSettings(w, r)
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -152,33 +262,77 @@ func main() {
 	staticFS, _ := fs.Sub(staticFiles, "static")
 	mux.Handle("/", http.FileServer(http.FS(staticFS)))
 
-	addr := fmt.Sprintf(":%d", *port)
-	httpServer := &http.Server{Addr: addr, Handler: mux}
+	var handler http.Handler = internal.SerializeLibraryMoves(mux)
+	if authUser != "" {
+		handler = requireBasicAuth(handler, authUser, authPassword)
+	}
+	httpServer := &http.Server{Handler: handler}
 
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	address := fmt.Sprintf("http://localhost:%d", port)
+	log.Printf("ytu listening on %s  (output: %s)", address, settings.Get().OutputDir)
+	if !options.noBrowser {
+		browserContext, cancelBrowser := context.WithCancel(ctx)
+		defer cancelBrowser()
+		go openBrowser(browserContext, address)
+	}
 
-	go func() {
-		url := fmt.Sprintf("http://localhost:%d", *port)
-		log.Printf("ytu listening on %s  (output: %s)", url, settings.Get().OutputDir)
-		if !*noBrowser {
-			time.Sleep(200 * time.Millisecond)
-			openBrowser(url)
+	served := make(chan error, 1)
+	go func() { served <- httpServer.Serve(listener) }()
+	select {
+	case err := <-served:
+		return fmt.Errorf("server error: %w", err)
+	case <-ctx.Done():
+		log.Println("shutting down...")
+		drain, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := httpServer.Shutdown(drain); err != nil {
+			_ = httpServer.Close()
+			return fmt.Errorf("server shutdown: %w", err)
 		}
-	}()
+		log.Println("bye")
+		return nil
+	}
+}
 
-	go func() {
-		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("server error: %v", err)
+func hasLibraryState(configDir, historyDir string) bool {
+	for _, name := range []string{
+		filepath.Join(configDir, "settings.json"),
+		filepath.Join(configDir, "jobs.json"),
+		filepath.Join(historyDir, "history.json"),
+		filepath.Join(historyDir, "catalog.json"),
+	} {
+		if _, err := os.Stat(name); !errors.Is(err, os.ErrNotExist) {
+			return true
 		}
-	}()
+	}
+	return false
+}
 
-	<-stop
-	log.Println("shutting down...")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = httpServer.Shutdown(ctx)
-	log.Println("bye")
+func requireBasicAuth(next http.Handler, username, password string) http.Handler {
+	expectedUser := sha256.Sum256([]byte(username))
+	expectedPassword := sha256.Sum256([]byte(password))
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
+		user, pass, ok := r.BasicAuth()
+		userHash := sha256.Sum256([]byte(user))
+		passwordHash := sha256.Sum256([]byte(pass))
+		userMatch := subtle.ConstantTimeCompare(userHash[:], expectedUser[:])
+		passwordMatch := subtle.ConstantTimeCompare(passwordHash[:], expectedPassword[:])
+		if !ok || userMatch&passwordMatch != 1 {
+			w.Header().Set("WWW-Authenticate", `Basic realm="ytu", charset="UTF-8"`)
+			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+			return
+		}
+		if origin := r.Header.Get("Origin"); origin != "" {
+			originURL, err := url.Parse(origin)
+			if err != nil || !strings.EqualFold(originURL.Host, r.Host) {
+				http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func method(m string, h http.HandlerFunc) http.HandlerFunc {
@@ -196,7 +350,7 @@ func defaultOutputDir() string {
 	return filepath.Join(home, "Downloads", "ytu")
 }
 
-func openBrowser(url string) {
+func openBrowser(ctx context.Context, url string) {
 	var cmd string
 	var args []string
 	switch runtime.GOOS {
@@ -210,5 +364,5 @@ func openBrowser(url string) {
 		cmd = "xdg-open"
 		args = []string{url}
 	}
-	_ = exec.Command(cmd, args...).Start()
+	_ = exec.CommandContext(ctx, cmd, args...).Run()
 }

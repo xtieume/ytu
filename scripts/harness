@@ -1,0 +1,46 @@
+#!/bin/sh
+# Keep the same helper in local clones and CI. Never fetch executable code at runtime.
+set -eu
+root=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
+tool="$root/.harness/tools/harness.py"
+usage() {
+    echo "Usage: ./scripts/harness init | sync | sync-agents [--check] | status | lint | check | verify | feature --title TITLE [--id F-0001]" >&2
+    exit 2
+}
+[ "$#" -ge 1 ] || usage
+action=$1
+shift
+case "$action" in
+    gate) cd "$root"; exec python3 -I .harness/tools/gates.py "$@" ;;
+    verify)
+        cd "$root"
+        exec python3 -I .harness/tools/gates.py verify "$@" ;;
+    init)
+        [ "$#" -eq 0 ] || usage
+        source_dir=${HARNESS_HOME:-"$root/.harness/bootstrap"}
+        src="$source_dir/scripts/harness.py"
+        if [ -f "$src" ]; then
+            if [ -e "$tool" ] || [ -L "$tool" ]; then
+                cmp -s "$src" "$tool" || {
+                    echo "Helper differs. Review the diff and upgrade explicitly." >&2
+                    exit 1
+                }
+            fi
+            exec python3 -I "$src" init --root "$root"
+        fi ;;
+    sync|sync-agents) [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --check ]; } || usage ;;
+    status) [ "$#" -eq 0 ] || usage ;;
+    lint|check) [ "$#" -eq 0 ] || usage; action=sync; set -- --check ;;
+    feature)
+        case "$#:${1:-}" in
+            2:--title) ;;
+            4:--title) [ "$3" = --id ] || usage ;;
+            *) usage ;;
+        esac ;;
+    *) usage ;;
+esac
+if [ ! -f "$tool" ]; then
+    echo "Set HARNESS_HOME to the installed setup directory and run ./scripts/harness init." >&2
+    exit 1
+fi
+exec python3 -I "$tool" "$action" --root "$root" "$@"

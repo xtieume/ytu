@@ -8,3 +8,10 @@ logs/
 .cursor/
 openspec/
 dist/
+.env
+.env.*
+.testcases/runs/
+.testcases/goalrun.lock
+.harness/gate-runs.json
+
+node_modules/
