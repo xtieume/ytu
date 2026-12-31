@@ -70,7 +70,7 @@ func TestCatalogKeepsIdentityAndFlagsMissingFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	missing := requireSong(t, reloaded, dir)
-	if missing.ID != original.ID || missing.AddedAt != original.AddedAt || !missing.Liked || !missing.FileMissing || reloaded.HasVideo(dir, original.VideoID) {
+	if missing.ID != original.ID || !missing.AddedAt.Equal(original.AddedAt) || !missing.Liked || !missing.FileMissing || reloaded.HasVideo(dir, original.VideoID) {
 		t.Fatalf("lost catalog state after reload: %+v", missing)
 	}
 	testSongFile(t, dir, original.File, "restored bytes")
