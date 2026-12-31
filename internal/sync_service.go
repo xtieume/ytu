@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -91,6 +92,16 @@ type syncRun struct {
 	touched  time.Time
 	inFlight bool
 	stop     context.CancelFunc
+	part     *os.File // A large upload in progress. Only the request in flight, or finishLocked, uses it.
+	partKey  string
+}
+
+func (run *syncRun) dropPart() {
+	if run.part != nil {
+		run.part.Close()
+		os.Remove(run.part.Name())
+		run.part = nil
+	}
 }
 
 type syncAPIError struct {
@@ -124,6 +135,7 @@ func NewSyncService(settings *SettingsStore, dataDir string) (*SyncService, erro
 
 func (s *SyncService) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/sync/targets", s.handleTargets)
+	mux.HandleFunc("GET /api/sync/sizes", s.handleSizes)
 	mux.HandleFunc("POST /api/sync/plan", s.handlePlan)
 	mux.HandleFunc("POST /api/sync/run", s.handleStart)
 	mux.HandleFunc("GET /api/sync/status", s.handleStatus)
@@ -145,12 +157,9 @@ func validSyncFile(name string) bool {
 }
 
 func syncFileType(name string) string {
+	// Sync is for music. A drive may also hold dash cam or phone videos.
 	ext := strings.ToLower(filepath.Ext(name))
-	switch ext {
-	case ".mp4", ".webm":
-		return strings.TrimPrefix(ext, ".")
-	}
-	if audioTypes[ext] != "" {
+	if strings.HasPrefix(audioTypes[ext], "audio/") {
 		return strings.TrimPrefix(ext, ".")
 	}
 	return ""
@@ -380,6 +389,25 @@ func (s *SyncService) handleTargets(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// handleSizes lists the sizes of library files, now and in earlier syncs. A USB file
+// of any other size cannot equal one of them, so the browser need not read it.
+func (s *SyncService) handleSizes(w http.ResponseWriter, r *http.Request) {
+	files, err := s.inventory(s.settings.Get().OutputDir)
+	if err != nil {
+		writeSyncError(w, err)
+		return
+	}
+	sizes := []int64{}
+	for _, file := range files {
+		sizes = append(sizes, file.Bytes)
+		for _, known := range file.Known {
+			sizes = append(sizes, known.Bytes)
+		}
+	}
+	slices.Sort(sizes)
+	writeJSON(w, 200, slices.Compact(sizes))
+}
+
 func (s *SyncService) handleDriveAccount(w http.ResponseWriter, r *http.Request) {
 	account, err := s.drive.account(r.Context())
 	if err != nil {
@@ -576,6 +604,9 @@ func (s *SyncService) handleStop(w http.ResponseWriter, r *http.Request) {
 
 func (s *SyncService) finishLocked(run *syncRun, state string) {
 	run.stop()
+	if !run.inFlight {
+		run.dropPart()
+	}
 	run.status.State = state
 	run.status.Current = ""
 	s.last = run.status
@@ -627,6 +658,9 @@ func (s *SyncService) beginFile(r *http.Request) (*syncRun, *SyncPlanItem, func(
 		s.mu.Lock()
 		run.inFlight = false
 		run.touched = time.Now()
+		if s.active != run {
+			run.dropPart()
+		}
 		s.mu.Unlock()
 	}
 	return run, row, release, nil
@@ -666,11 +700,61 @@ func (s *SyncService) handleReceive(w http.ResponseWriter, r *http.Request) {
 		writeSyncError(w, syncErr(400, "sync_item_invalid", false))
 		return
 	}
-	if err := s.receive(r.Context(), run.dir, *row, r.Body); err != nil {
+	source := io.Reader(r.Body)
+	if r.URL.Query().Has("offset") {
+		whole, err := run.receivePart(r, *row)
+		if err != nil {
+			run.dropPart()
+			writeSyncError(w, err)
+			return
+		}
+		if !whole {
+			writeJSON(w, 200, map[string]bool{"ok": true})
+			return
+		}
+		defer run.dropPart()
+		source = run.part
+	}
+	if err := s.receive(r.Context(), run.dir, *row, source); err != nil {
 		writeSyncError(w, err)
 		return
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// receivePart adds one part of a large file, because proxies limit the size of a
+// request (Cloudflare: 100 MB). It reports whether the file is whole and ready to read.
+func (run *syncRun) receivePart(r *http.Request, row SyncPlanItem) (bool, error) {
+	offset, err := strconv.ParseInt(r.URL.Query().Get("offset"), 10, 64)
+	if err != nil {
+		return false, syncErr(400, "sync_request_invalid", false)
+	}
+	if offset == 0 {
+		run.dropPart()
+		if run.part, err = os.CreateTemp(run.dir, ".ytu-sync-*"); err != nil {
+			run.part = nil
+			return false, err
+		}
+		run.partKey = row.Key
+	}
+	if run.part == nil || run.partKey != row.Key {
+		return false, syncErr(409, "sync_copy_invalid", true)
+	}
+	if size, err := run.part.Seek(0, io.SeekEnd); err != nil || size != offset {
+		return false, syncErr(409, "sync_copy_invalid", true)
+	}
+	n, err := io.Copy(run.part, io.LimitReader(r.Body, row.Right.Bytes-offset+1))
+	if err != nil {
+		return false, err
+	}
+	if offset+n > row.Right.Bytes {
+		return false, syncErr(409, "sync_copy_invalid", true)
+	}
+	if offset+n < row.Right.Bytes {
+		return false, nil
+	}
+	_, err = run.part.Seek(0, io.SeekStart)
+	return true, err
 }
 
 func (s *SyncService) handleTrash(w http.ResponseWriter, r *http.Request) {

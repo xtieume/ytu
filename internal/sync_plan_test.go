@@ -73,11 +73,47 @@ func TestSyncPlanIdentityAndOverrides(t *testing.T) {
 	}
 }
 
+// REQ-0003-30
+func TestSyncPlanKeepingTheUSBVersionReplacesTheSameFile(t *testing.T) {
+	left := SyncVersion{File: "Pop/Song.mp3", VideoID: "v1", Title: "Song", Type: "mp3", Bytes: 5, Digest: "old", Seconds: 90}
+	right := SyncVersion{File: "Pop/Song.mp3", Title: "Song", Type: "mp3", Bytes: 4}
+	build := func(mode, policy string, right SyncVersion) []SyncPlanItem {
+		return BuildSyncPlan([]SyncVersion{left}, []SyncVersion{right}, SyncOptions{Mode: mode, Policy: policy})
+	}
+	for _, mode := range []string{"merge", "fromTarget"} {
+		if got := build(mode, "target", right); len(got) != 1 || got[0].Action != "toLeft" || got[0].LeftTo != left.File {
+			t.Fatalf("%s: want one replacement in place: %+v", mode, got)
+		}
+	}
+	for _, options := range [][2]string{{"merge", "quality"}, {"merge", "local"}, {"toTarget", "target"}} {
+		if got := build(options[0], options[1], right); len(got) != 2 {
+			t.Fatalf("%v: the USB file could be lost: %+v", options, got)
+		}
+	}
+	for _, other := range []SyncVersion{
+		{File: "Rock/Song.mp3", Type: "mp3", Bytes: 4},
+		{File: "Pop/Sóng.mp3", Type: "mp3", Bytes: 4},
+		{File: "Pop/Song.mp3", Type: "mp3", Bytes: 4, Seconds: 200},
+		{File: "Pop/Song.mp3", Type: "mp3", Bytes: 4, VideoID: "v2"},
+	} {
+		if got := build("fromTarget", "target", other); len(got) != 2 {
+			t.Fatalf("different songs were paired: %+v", got)
+		}
+	}
+}
+
 func TestSyncPlanFindsExactVersionsBeforeConflicts(t *testing.T) {
 	left := []SyncVersion{syncFixture("first.mp3", "v", "1", 320, 4), syncFixture("second.mp3", "v", "2", 128, 2)}
 	right := []SyncVersion{syncFixture("second.mp3", "v", "2", 128, 2), syncFixture("first.mp3", "v", "1", 320, 4)}
 	plan := BuildSyncPlan(left, right, SyncOptions{Mode: "merge", Policy: "both"})
 	if len(plan) != 2 || plan[0].Kind != "same" || plan[1].Kind != "same" {
 		t.Fatalf("repeat sync on two identical versions should be a no-op: %+v", plan)
+	}
+}
+
+func TestUSBSafeNameDropsHiddenCharacters(t *testing.T) {
+	// Chrome refuses to create these names on a drive.
+	if got := usbSafeName("N\u200bgược | l\u202eối?.mp3"); got != "Ngược  lối.mp3" {
+		t.Fatalf("name = %q", got)
 	}
 }

@@ -1,7 +1,7 @@
 ---
 id: F-0002
 title: "Implement ytu design handoff"
-revision: 10
+revision: 11
 issue: null
 allowed_paths: [static/**, internal/**, main.go, main_test.go, package.json, package-lock.json, .harness/profile.json, go.mod, go.sum, "compose*.yaml", README.md, tests/**, .agents/**, AGENTS.md, .dockerignore, .gitattributes, ".githooks/**", ".github/**", ".harness/*", ".harness/tools/**", scripts/harness, Dockerfile, "docs/images/**", docs/specs/_template.md, docs/specs/F-0002/**, .harness/features/F-0002/**, .harness/index.json]
 required_checks: [go-test, usb-test, ui-test, go-vet, go-build, coverage]
@@ -33,6 +33,7 @@ Implement the supplied ytu prototype as the visual reference, and the [supplied 
 | REQ-0002-19 | Match the prototype's segmented USB and Google Drive switch, and show target capacity and actual planned actions. | Display | Prototype and user screenshots | style, kích thước |
 | REQ-0002-20 | Keep search borderless when focused and show downloader updates in the System card. | Display | User screenshots | ko cần viền khi focus vào input |
 | REQ-0002-21 | Size the batch cover dialog to the available space and show crop ratios in one segmented control. | Display | Prototype and user screenshots | tăng chiều rộng tự động với max width |
+| REQ-0002-22 | Get a song from YouTube again with one click on its row. Use its own link, or search by name when it has none or the video is gone. Replace it only with a video whose title and length match, keep the quality, and otherwise ask for the link. | Integration | User request | thêm 1 nút tải lại trên từng bài ấy, nhấn 1 phát thì nó sẽ tìm bài đó bằng tên |
 | REQ-0002-08 | Exercise at least 90% of statements in each of the Go and JavaScript codebases. | Integration | User coverage requirement | test bao phủ toàn bộ dự án yêu cầu đạt 90% trở lên nhé |
 
 ## Test cases
@@ -56,6 +57,7 @@ Implement the supplied ytu prototype as the visual reference, and the [supplied 
 | TC-0002-19 | REQ-0002-19 | Positive | Target switch | Mobile and desktop | Switch USB and Drive | Icons and active thumb match the prototype | Plain dropdown or wrong geometry | High | Browser | SYNCTARGETS scenarios |
 | TC-0002-20 | REQ-0002-20 | Positive | Inline settings feedback | Both themes and a mocked update | Focus search and update yt-dlp | No input outline and no player overlay | Feedback in the wrong region | High | Browser | SEARCHFOCUS and UPDATEINLINE scenarios |
 | TC-0002-21 | REQ-0002-21 | Positive | Batch cover proportions | Long title in the desktop library | Open batch cover and choose a ratio | Dialog expands, tracks align, and four ratios share one row | Checkbox and title split into unnecessary rows | High | Browser | BULKDESIGN scenario |
+| TC-0002-22 | REQ-0002-22 | Positive | One-click redownload | Songs with a link, without one, and with a gone video | Click the row button | The same quality is queued, a doubtful match asks for a link, and a second click is refused | A remix or live version replaces the song | High | Go and browser | TestRedownloadSameFindsTheSong, TestBestMatchRejectsDoubtfulVideos and the REDOWNLOAD scenario |
 | TC-0002-08 | REQ-0002-08 | Boundary | Full-project coverage gate | Go and Chromium test dependencies | Run `npm run test:coverage` | Each codebase reaches at least 90% statement coverage | Missing cases in either language reject the build | High | Runner | Coverage totals |
 
 ## Case review

@@ -146,12 +146,12 @@
         "risk": "high"
       },
       "documents": {
-        "dependencies.json": "ef6501f4a09c822fc874bc27af9f1f65e8baf2cc1f46b871204858a06c713912",
-        "requirements.md": "bc45feea46d906939cd9c533b9a86f12596e8d497d69c564719cea586a3a8664",
-        "testcases.md": "e6d99d06b7c209b9fe24a5851557a88ff9e47951cb60aa127f57a46be13d7c2a"
+        "dependencies.json": "6031973087f7f2c0f49a498f8c76ffe8b1b5dc58895f391dca0efd525f0b3b93",
+        "requirements.md": "419b0e842904c96c74b9c8b705c81eaf70df29ae103645cb6b7365a87f4c1522",
+        "testcases.md": "e63cb22b8edbaeb8752e79419bb2852483dc943805dbff5b82fd47be9ccfd4cd"
       },
       "evidence": [],
-      "registry": "cc6ea8840c80df8d4e62c7d4454f2922483a5020c4f00764641b06d79e4887ec",
+      "registry": "13e5696b41cbaf6a45a196b3e1852ca1df17b8f2b7280a2bceab695589666716",
       "requirements": [
         "REQ-0002-01",
         "REQ-0002-02",
@@ -170,9 +170,10 @@
         "REQ-0002-19",
         "REQ-0002-20",
         "REQ-0002-21",
+        "REQ-0002-22",
         "REQ-0002-08"
       ],
-      "revision": 10,
+      "revision": 11,
       "rules": {
         "00-project-overview": "3344dc63ad9f3b65fad851ee86705ee51e0d1c3d9deb6645cff67be3803c380c",
         "01-architecture": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
@@ -197,7 +198,7 @@
         "verify-feature": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
         "write-tests": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
       },
-      "spec": "155a86ca25fd1882c9d486f60b0c7235b6457419786b00c9c9f38921af8d384f"
+      "spec": "fe9868e572513eb5d27a4e4972c347721b579ef1fb0b64ff48a288538528a93a"
     },
     "F-0003": {
       "authored": {
@@ -231,12 +232,12 @@
         "risk": "high"
       },
       "documents": {
-        "dependencies.json": "fb2b4ef003503702f76070cf8a6504b06a014afa930b1bc30bd91a0cafad0b6d",
-        "requirements.md": "419e2cb44dea15d36e101b9c8aad0381a061a7bd24bb3eee66f827c4bd2a2d75",
-        "testcases.md": "b43ba86825473a2f804ed2ccddd5d2d771c156293482da636ff39c1ca97cbe3f"
+        "dependencies.json": "4826e6e5c40334df56d35cbf25b9e87274703f189bc9e68cfe08d9e1134191a5",
+        "requirements.md": "e2616835d0e7874d7b50f589e2033bbb5441bfb7115d437d1c221c1d6267aa6b",
+        "testcases.md": "50fcb1beecf9a8856844feded7b2d50b336f431bb0c57b5264480325413d8350"
       },
       "evidence": [],
-      "registry": "0ac4d5ad764e33753d63122043dedd99f7c893eee912b92cc58fdcc4b0b94cb3",
+      "registry": "8d74467a102d0e273d4124163e656910b54e106fb28d6283432f9494a9fc7a4a",
       "requirements": [
         "REQ-0003-01",
         "REQ-0003-02",
@@ -264,9 +265,12 @@
         "REQ-0003-24",
         "REQ-0003-25",
         "REQ-0003-26",
-        "REQ-0003-27"
+        "REQ-0003-27",
+        "REQ-0003-28",
+        "REQ-0003-29",
+        "REQ-0003-30"
       ],
-      "revision": 10,
+      "revision": 16,
       "rules": {
         "00-project-overview": "3344dc63ad9f3b65fad851ee86705ee51e0d1c3d9deb6645cff67be3803c380c",
         "01-architecture": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
@@ -291,10 +295,10 @@
         "verify-feature": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
         "write-tests": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
       },
-      "spec": "bfbed09bfe2e92c61cb4569f850b7d921deb2088cc3301c77ee5c4a99ba812c3"
+      "spec": "2e304331fb63d8a4612b2f723d9e0a11f67c0f0df92737db5c795cc8681d66ce"
     }
   },
-  "generated_sha256": "9d7bbd7ccec2f61c0ebef91c5995e93d78ff7facb41c9029ad98c583f8002572",
+  "generated_sha256": "1b20f5255bde3784b353c7438c4ccff487792f024db124b2f44caa1e71899483",
   "inputs": {
     ".harness/profile.json": "298b2afac16f3081f4729a173f7f5c1d7699b0f28ef92634320eee767c2a16ac",
     "go.mod": "108419786749ff00fdb55bb519fb8bb2cf9a43082811e5c0e33e5e755400b746",

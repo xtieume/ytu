@@ -1,4 +1,4 @@
-# F-0002 · Test cases · r10
+# F-0002 · Test cases · r11
 
 Generated from [spec.md](../../../docs/specs/F-0002/spec.md). Edit the source and sync.
 
@@ -21,4 +21,5 @@ Generated from [spec.md](../../../docs/specs/F-0002/spec.md). Edit the source an
 | TC-0002-19 | REQ-0002-19 | Positive | Target switch | Mobile and desktop | Switch USB and Drive | Icons and active thumb match the prototype | Plain dropdown or wrong geometry | High | Browser | SYNCTARGETS scenarios |
 | TC-0002-20 | REQ-0002-20 | Positive | Inline settings feedback | Both themes and a mocked update | Focus search and update yt-dlp | No input outline and no player overlay | Feedback in the wrong region | High | Browser | SEARCHFOCUS and UPDATEINLINE scenarios |
 | TC-0002-21 | REQ-0002-21 | Positive | Batch cover proportions | Long title in the desktop library | Open batch cover and choose a ratio | Dialog expands, tracks align, and four ratios share one row | Checkbox and title split into unnecessary rows | High | Browser | BULKDESIGN scenario |
+| TC-0002-22 | REQ-0002-22 | Positive | One-click redownload | Songs with a link, without one, and with a gone video | Click the row button | The same quality is queued, a doubtful match asks for a link, and a second click is refused | A remix or live version replaces the song | High | Go and browser | TestRedownloadSameFindsTheSong, TestBestMatchRejectsDoubtfulVideos and the REDOWNLOAD scenario |
 | TC-0002-08 | REQ-0002-08 | Boundary | Full-project coverage gate | Go and Chromium test dependencies | Run `npm run test:coverage` | Each codebase reaches at least 90% statement coverage | Missing cases in either language reject the build | High | Runner | Coverage totals |

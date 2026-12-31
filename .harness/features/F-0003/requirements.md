@@ -1,4 +1,4 @@
-# F-0003 · Requirements · r10
+# F-0003 · Requirements · r16
 
 Generated from [spec.md](../../../docs/specs/F-0003/spec.md). Edit the source and sync.
 
@@ -31,3 +31,6 @@ Generated from [spec.md](../../../docs/specs/F-0003/spec.md). Edit the source an
 | REQ-0003-25 | Sync cannot start while tracks are being moved. | State | Implicit: concurrency | then applies |
 | REQ-0003-26 | Sort, Undo, downloads and renames never overwrite an existing file, also when two names differ only in Unicode form. Sort, Undo and sync copies get " (2)", a download gets its video ID, and a genre rename is refused. | State | Decisions | never overwritten |
 | REQ-0003-27 | Sync keeps the library in step on the server: a song it deletes can be restored, a song it replaces keeps its like and cover, a song it receives keeps its own details, and one video in two qualities is matched as one track. | State | Implicit: existing data | keep the structure |
+| REQ-0003-28 | On the Sync page, an MP3 that is only on the USB drive shows the cover stored in its file. During a sync, each finished row ends with a tick and each failed row with a warning, and the progress stays visible without scrolling. | Display | User, 2026-12-31 | thêm cái tick ở cuối mỗi row khi đồng bộ xong |
+| REQ-0003-29 | A USB track larger than 32 MB is sent to the server in parts, so a proxy that limits request size does not block it. The track appears in the library only when it is whole and verified, and an unfinished upload leaves no file. | Integration | User, 2026-12-31 | web thấy dừng ở 257 rồi |
+| REQ-0003-30 | With "Giữ bản trên USB", a USB file at the same path as a library song replaces that song instead of adding a second copy, also when no length is known. The earlier library file goes to the hidden `.trash` folder. Every other choice keeps both, so a USB file is never lost. | Integration | Found in a real sync, 2026-12-31 | |

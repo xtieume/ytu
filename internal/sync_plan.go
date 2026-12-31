@@ -317,6 +317,19 @@ func BuildSyncPlan(left, right []SyncVersion, options SyncOptions) []SyncPlanIte
 			}
 		}
 	}
+	// A USB drive gives no length to compare. One path is one song when the user
+	// asked to keep the target's version: only the library file is replaced then.
+	if options.Policy == "target" && options.Mode != "toTarget" {
+		for i := range left {
+			for j := range right {
+				if matches[i] < 0 && partners[j] < 0 && left[i].File == right[j].File &&
+					(left[i].Seconds <= 0 || right[j].Seconds <= 0) && (left[i].VideoID == "" || right[j].VideoID == "") &&
+					!present(left[i], right) && !present(right[j], left) {
+					matches[i], partners[j] = j, i
+				}
+			}
+		}
+	}
 	replaced := func(action string) func(i, j int) bool {
 		return func(i, j int) bool {
 			return !syncSame(left[i], right[j]) && syncAction(SyncPlanItem{Left: &left[i], Right: &right[j], Kind: "diff"}, options) == action
@@ -460,7 +473,7 @@ func (item *SyncPlanItem) place(leftPlaces, rightPlaces syncPlaces, mode string)
 
 func usbSafeName(file string) string {
 	file = strings.Map(func(c rune) rune {
-		if c < 32 || strings.ContainsRune(`\/:*?"<>|`, c) {
+		if unicode.In(c, unicode.Cc, unicode.Cf) || strings.ContainsRune(`\/:*?"<>|`, c) {
 			return -1
 		}
 		return c

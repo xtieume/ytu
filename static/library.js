@@ -201,7 +201,9 @@
     const more = control('ellipsis', t('design.edit') + ' ' + track.title, () => songActions.open(track, 'cover'), 20);
     more.hidden = !track.id;
     row.dataset.track = track.file;
-    row.append(artwork, playTrack, format, favorite, add, more);
+    const again = control('refresh', t('music.redownload', { title: track.title }), () => songActions.refresh(track, again), 18);
+    again.hidden = !track.id;
+    row.append(artwork, playTrack, format, again, favorite, add, more);
     return row;
   }
 

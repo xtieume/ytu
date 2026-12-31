@@ -8,6 +8,8 @@
   let autoTarget = '';
   try { autoTarget = localStorage.getItem('ytu.sync-auto') || ''; } catch {}
   let target = autoTarget || 'usb', folder, reachable = true, plan, targets, active, secret, stop, timer, request, note, asking = false;
+  let dropped, hidden, fixing = false; // The dropped drive, and its music that the browser leaves out.
+  let order = []; // The rows of the run started here, in the order they are handled.
   let options = { mode: 'merge', policy: 'quality', delete: false, manual: {} };
   const peerName = () => target === 'usb' ? 'USB' : 'Google Drive';
   const shortName = () => target === 'usb' ? 'USB' : 'Drive';
@@ -32,6 +34,7 @@
     usb_removed: text('Không truy cập được USB. Cắm đúng ổ và chọn lại thư mục.', 'USB is unavailable. Reconnect the drive and choose the folder again.'),
     usb_unreadable: text('Có thư mục trên USB không đọc được, nên chưa so sánh.', 'A folder on the USB drive cannot be read, so nothing was compared.'),
     music_folder_unreadable: text('Có thư mục trong thư viện không đọc được, nên chưa so sánh.', 'A library folder cannot be read, so nothing was compared.'),
+    usb_readonly: text('Trình duyệt chưa được phép ghi vào USB. Bấm lại rồi chọn cho phép.', 'The browser may not write to the drive yet. Try again and allow it.'),
     usb_space: text('USB hết chỗ. Xóa bớt file rồi thử lại.', 'The USB drive is full. Free space and try again.'),
     sync_local_space: text('Thư viện không đủ chỗ trống.', 'The library does not have enough free space.'),
     sync_remote_space: text(peerName() + ' không đủ chỗ trống.', peerName() + ' does not have enough free space.'),
@@ -94,26 +97,45 @@
   const connected = () => target === 'usb' ? !!folder && reachable : !!targets?.driveConnected && !targets.driveExpired;
   const changes = () => plan?.items.filter(row => row.action !== 'skip' && row.kind !== 'same') || [];
 
-  async function inventory(directory) {
-    const entries = [];
+  // Digests by path, size and time, so a file that did not change is read once.
+  let digests = {};
+  try { digests = JSON.parse(localStorage.getItem('ytu.usb-digests')) || {}; } catch {}
+
+  // USB drives are slow. A file is read only when its size equals that of another track.
+  async function inventory(directory, current) {
+    const files = [], count = new Map();
+    for (const size of await apiRequest('/api/sync/sizes')) count.set(size, 1);
     for await (const [name, handle] of usbFiles(directory)) {
-      const type = name.split('.').pop().toLowerCase();
+      if (!current()) throw Error('sync_changed');
       const file = await handle.getFile();
       if (!file.size) continue;
-      const digest = file.size <= 32 * 1024 * 1024
-        ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())), byte => byte.toString(16).padStart(2, '0')).join('')
-        : undefined;
-      entries.push({ file: name, type, title: name.split('/').pop().slice(0, -type.length - 1), bytes: file.size, digest, stamp: String(file.lastModified) });
+      files.push([name, file, name + '|' + file.size + '|' + file.lastModified]);
+      count.set(file.size, (count.get(file.size) || 0) + 1);
     }
-    return entries;
+    const compared = files.filter(([, file]) => file.size <= 32 * 1024 * 1024 && count.get(file.size) > 1);
+    const unread = compared.filter(([, , key]) => !digests[key]);
+    for (const [index, [, file, key]] of unread.entries()) {
+      if (!current()) throw Error('sync_changed');
+      const wait = nodes.rows.querySelector('.sync-plan-empty small');
+      if (wait) wait.textContent = text('Đang đọc nhạc trên USB: ', 'Reading music on USB: ') + (index + 1) + '/' + unread.length;
+      digests[key] = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    if (unread.length) {
+      digests = Object.fromEntries(compared.map(([, , key]) => [key, digests[key]]));
+      try { localStorage.setItem('ytu.usb-digests', JSON.stringify(digests)); } catch {}
+    }
+    return files.map(([name, file, key]) => {
+      const type = name.split('.').pop().toLowerCase();
+      return { file: name, type, title: name.split('/').pop().slice(0, -type.length - 1), bytes: file.size, digest: digests[key], stamp: String(file.lastModified) };
+    });
   }
 
-  async function makeRequest() {
+  async function makeRequest(current = () => true) {
     const result = { target, options: structuredClone(options), available: true };
     if (target === 'usb') {
       if (!folder) throw Error('usb_unavailable');
       result.peer = folder.name;
-      result.right = await inventory(folder);
+      result.right = await inventory(folder, current);
     }
     return result;
   }
@@ -127,7 +149,7 @@
     render();
     if (!connected()) return;
     try {
-      const data = await makeRequest();
+      const data = await makeRequest(() => request === sequence);
       const next = await apiRequest('/api/sync/plan', 'POST', data);
       if (request !== sequence) return;
       plan = next;
@@ -174,6 +196,7 @@
     try {
       const mode = options.mode === 'fromTarget' && !options.delete ? 'read' : 'readwrite';
       folder = await showDirectoryPicker({ id: 'ytu-sync', mode });
+      dropped = hidden = undefined;
       reachable = true;
       usbPreference('readwrite', folder).catch(() => {});
       options.manual = {};
@@ -181,8 +204,99 @@
     } catch (error) { if (error.name !== 'AbortError') showToast(message('usb_removed'), 'error'); }
   }
 
+  async function dropUSB(item) {
+    const entry = item.webkitGetAsEntry(); // Both calls work only before the first await.
+    const handle = await item.getAsFileSystemHandle();
+    if (handle?.kind !== 'directory') { showToast(text('Hãy kéo cả ổ USB hoặc một thư mục', 'Drop the whole drive or a folder'), 'error'); return; }
+    folder = handle;
+    dropped = entry;
+    hidden = undefined;
+    reachable = true;
+    usbPreference('readwrite', folder).catch(() => {});
+    options.manual = {};
+    await predict();
+    await checkNames();
+  }
+
+  async function checkNames() {
+    const entry = dropped;
+    try {
+      const found = await usbHiddenFiles(entry, folder);
+      if (dropped === entry) hidden = found;
+    } catch {
+      if (dropped !== entry) return;
+      dropped = undefined;
+      showToast(text('Chưa kiểm tra được tên file. Kéo USB vào lại.', 'File names were not checked. Drop the drive again.'), 'error');
+    }
+    renderNames();
+  }
+
+  // The browser lets a page read these files, but not rename or delete them.
+  async function fixNames() {
+    if (fixing || active) return;
+    const waiting = hidden.filter(item => !item.done);
+    try {
+      if (await folder.requestPermission({ mode: 'readwrite' }) !== 'granted') { report(message('usb_readonly'), true); return; }
+      fixing = true;
+      for (const [index, item] of waiting.entries()) {
+        report(text('Đang tạo bản tên mới ', 'Making renamed copies ') + (index + 1) + '/' + waiting.length);
+        renderNames();
+        await copyHiddenUSBFile(folder, item);
+        item.done = true;
+      }
+      fixing = false;
+      await predict();
+    } catch (error) {
+      report(message({ QuotaExceededError: 'usb_space', NotFoundError: 'usb_removed', NotAllowedError: 'usb_readonly' }[error.name] || error.message), true);
+    } finally {
+      fixing = false;
+      renderSummary();
+      renderNames();
+    }
+  }
+
+  function renderNames() {
+    if (!nodes.names) return;
+    nodes.names.hidden = target !== 'usb' || !connected() || !!active || !DataTransferItem.prototype.getAsFileSystemHandle;
+    if (nodes.names.hidden) return;
+    const words = node('div');
+    const list = (title, items, line) => {
+      const details = node('details');
+      details.append(node('summary', title));
+      const rows = node('ul');
+      rows.append(...items.map(item => node('li', line(item))));
+      details.append(rows);
+      return details;
+    };
+    if (!hidden) {
+      words.append(node('p', dropped ? text('Đang kiểm tra tên file…', 'Checking file names…')
+        : text('Trình duyệt bỏ qua bài có ký tự lạ trong tên mà không báo. Kéo USB từ cửa sổ thư mục thả vào trang này để kiểm tra.',
+          'The browser silently skips tracks with unusual characters in their name. Drag the drive from your file manager onto this page to check.'), 'mu'));
+      nodes.names.replaceChildren(words);
+      return;
+    }
+    const waiting = hidden.filter(item => !item.done), done = hidden.filter(item => item.done);
+    if (!hidden.length) words.append(node('p', text('Đã kiểm tra tên file, không có bài nào bị bỏ qua.', 'File names checked. No track is left out.'), 'mu'));
+    if (waiting.length) {
+      const found = new Set(waiting.flatMap(item => item.file.match(usbOddCharacters)).map(character => usbWide[character] ? character : text('ký tự ẩn', 'hidden characters')));
+      words.append(node('b', waiting.length + text(' bài không đồng bộ được vì tên có ', waiting.length === 1 ? ' track cannot sync because its name has ' : ' tracks cannot sync because their names have ') + [...found].join(', ')),
+        list(text('Xem tên mới', 'Show new names'), waiting, item => item.name));
+    }
+    if (done.length) {
+      words.append(node('b', done.length + text(' bài đã có bản tên mới, đồng bộ được', done.length === 1 ? ' track has a renamed copy that can sync' : ' tracks have a renamed copy that can sync')),
+        node('p', text('Trình duyệt không cho trang web xóa bản tên cũ. Hãy xóa trên máy tính để USB không có hai bản.', 'The browser does not let a page delete the old copies. Delete them on your computer so the drive does not keep both.')),
+        list(text('Xem bản cũ cần xóa', 'Show old copies to delete'), done, item => item.file));
+    }
+    nodes.names.replaceChildren(words);
+    if (waiting.length) {
+      const fix = button(text('Sửa tên ' + waiting.length + ' bài', 'Fix ' + waiting.length + (waiting.length === 1 ? ' name' : ' names')), fixNames, 'go');
+      fix.disabled = fixing;
+      nodes.names.append(fix);
+    }
+  }
+
   function releaseUSB() {
-    folder = undefined;
+    folder = dropped = hidden = undefined;
     usbPreference('readwrite', undefined).catch(() => {});
     predict();
     showToast(text('Đã ngắt USB khỏi ytu', 'USB released'), 'success',
@@ -272,7 +386,7 @@
       detail = message('usb_unsupported');
     } else if (usb) {
       title = folder ? text('Không đọc được USB', 'USB is unavailable') : text('Chưa chọn USB', 'No USB drive selected');
-      detail = folder ? message('usb_removed') : text('Cắm USB vào máy đang mở trang này, rồi chọn thư mục nhạc trên đó.', 'Plug in the drive on this computer, then choose its music folder.');
+      detail = folder ? message('usb_removed') : text('Cắm USB vào máy đang mở trang này, rồi kéo ổ thả vào đây hoặc chọn thư mục nhạc trên đó.', 'Plug in the drive on this computer, then drop it here or choose its music folder.');
       action = text('Chọn thư mục USB', 'Choose USB folder');
       invoke = selectUSB;
     } else {
@@ -323,7 +437,7 @@
     nodes.title.parentElement.className = note?.error && !detail ? 'warn' : '';
     nodes.words.setAttribute('role', bad ? 'alert' : 'status');
     nodes.run.hidden = !count || asking;
-    nodes.run.disabled = !!(active || plan?.blocked);
+    nodes.run.disabled = !!(active || fixing || plan?.blocked);
     nodes.stop.hidden = !active || target === 'drive' && active.target !== 'drive';
     nodes.back.hidden = nodes.approve.hidden = !asking;
     nodes.summary.hidden = !title || !connected() && !active && !note;
@@ -345,6 +459,9 @@
     if (!plan) {
       const wait = node('p', note?.error ? '' : text('Đang so sánh hai bên…', 'Comparing both sides…'), 'emp sync-plan-empty mu');
       wait.setAttribute('role', 'status');
+      const progress = node('small');
+      progress.setAttribute('aria-hidden', 'true');
+      wait.append(progress);
       if (note?.error) wait.append(button(text('Kiểm tra lại', 'Check again'), () => predict(), 'gh', 'refresh'));
       nodes.rows.append(wait);
     } else if (!plan.items.length) {
@@ -352,10 +469,54 @@
       same.append(uiIcon('check', 28), node('p', text('Hai bên đã giống nhau.', 'Both sides are up to date.')));
       nodes.rows.append(same);
     } else renderRows();
+    renderNames();
     renderSummary();
   }
 
+  // Covers of tracks that are only on the drive. One file is read at a time, and only for a row in view.
+  const covers = new Map();
+  let reading = Promise.resolve();
+  const inView = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target: art } of entries) {
+      if (!isIntersecting) continue;
+      inView.unobserve(art);
+      reading = reading.then(async () => {
+        if (!art.isConnected || !folder) return;
+        const { track, key } = art;
+        if (!covers.has(key)) {
+          const cover = await usbCover(await matchUSB(track));
+          covers.set(key, cover ? URL.createObjectURL(cover) : '');
+        }
+        showCover(art, covers.get(key));
+      }).catch(() => {}); // Without a cover the row keeps its icon.
+    }
+  });
+
+  function showCover(art, url) {
+    if (!url) return;
+    const image = node('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.addEventListener('error', () => image.remove(), { once: true });
+    image.src = url;
+    art.append(image);
+  }
+
+  // The tick, or the warning, at the end of a row that the current run has handled.
+  function result(row, track) {
+    const at = active ? order.indexOf(row) : -1;
+    if (at < 0 || at >= (active.completed || 0)) return;
+    const failed = active.failed?.some(name => name === row.key || name === track.title); // Drive reports titles.
+    const mark = node('span', '', 'mark' + (failed ? ' warn' : ''));
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', failed ? text('Lỗi', 'Failed') : text('Đã xong', 'Done'));
+    mark.title = mark.getAttribute('aria-label');
+    mark.append(uiIcon(failed ? 'warning' : 'check', 22));
+    return mark;
+  }
+
   function renderRows() {
+    inView.disconnect();
     const different = plan.items.filter(row => row.kind !== 'same').length;
     const headings = node('div', '', 'tr hd');
     headings.append(
@@ -369,13 +530,14 @@
       const identity = node('div', '', 'tn');
       const art = node('span', '', 'art');
       art.append(uiIcon('disc', 18));
-      if (row.left) {
-        const image = node('img');
-        image.alt = '';
-        image.loading = 'lazy';
-        image.addEventListener('error', () => image.remove(), { once: true });
-        image.src = '/api/artwork?' + new URLSearchParams({ file: row.left.file });
-        art.append(image);
+      if (row.left) showCover(art, '/api/artwork?' + new URLSearchParams({ file: row.left.file }));
+      else if (target === 'usb' && track.type === 'mp3') {
+        const key = [folder?.name, track.file, track.bytes, track.stamp].join('|');
+        if (covers.has(key)) showCover(art, covers.get(key));
+        else {
+          Object.assign(art, { track, key });
+          inView.observe(art);
+        }
       }
       const name = node('div');
       name.append(node('b', title));
@@ -394,7 +556,7 @@
       if (row.kind === 'same') {
         menu = node('div', '', 'st');
         menu.append(uiIcon('check', 18), text('Giống nhau', 'Same'));
-      } else if (active && title === active.current) {
+      } else if (active && (order.length ? row === order[active.completed || 0] : title === active.current)) {
         menu = node('div', '', 'cap busy');
         menu.append(node('i'));
       } else if (row.allowed?.length && !active) {
@@ -409,6 +571,8 @@
       const both = row.action === 'both';
       item.append(identity, version(row.left, !both && incoming.includes(row.action) && row.right, row.action === 'deleteLeft', row.action === 'moveLeft' && row.leftTo), menu,
         version(row.right, !both && outgoing.includes(row.action) && row.left, row.action === 'deleteRight', row.action === 'moveRight' && row.rightTo));
+      const mark = result(row, track);
+      if (mark) item.lastChild.append(mark);
       nodes.rows.append(item);
     }
   }
@@ -459,19 +623,21 @@
     }
     if (['toLeft', 'both', 'keepOnLeft'].includes(row.action)) {
       const file = await matchUSB(row.right);
-      const result = await fetch(route('file', row.key), { method: 'PUT', body: file, headers, signal });
-      if (!result.ok) throw Error('sync_io');
+      // Proxies limit the size of a request (Cloudflare: 100 MB), so a large file goes in parts.
+      const part = 32 * 1024 * 1024, large = file.size > part;
+      for (let at = 0; at < file.size; at += part) {
+        const result = await fetch(route('file', row.key) + (large ? '&offset=' + at : ''),
+          { method: 'PUT', body: large ? file.slice(at, at + part) : file, headers, signal: AbortSignal.any([signal, AbortSignal.timeout(600000)]) });
+        if (!result.ok) throw Error('sync_io');
+      }
     }
     if (['toRight', 'both', 'keepOnRight'].includes(row.action)) await copyOut(row, headers, signal);
   }
 
-  async function runUSB(approvedPlan) {
+  async function runUSB(rows) {
     const headers = { 'X-Ytu-Sync': secret };
     stop = new AbortController();
     const { signal } = stop;
-    const rows = approvedPlan.items.filter(row => row.action !== 'skip');
-    const copies = rows.filter(row => !row.action.startsWith('delete'));
-    const deletes = rows.filter(row => row.action.startsWith('delete'));
     let completed = 0;
     const failed = [];
     let detached = false;
@@ -479,10 +645,10 @@
     // Moving a long track on the drive sends nothing, and the server ends a silent run after two minutes.
     const alive = setInterval(() => apiRequest(route('progress'), 'POST', { completed, failed, current }, { headers }).catch(() => {}), 30000);
     try {
-      for (const row of [...copies, ...deletes]) {
+      for (const row of rows) {
         if (signal.aborted || detached || row.action.startsWith('delete') && failed.length) break;
         current = (row.left || row.right).title;
-        active = { ...active, completed, total: rows.length, current };
+        active = { ...active, completed, failed, total: rows.length, current };
         note = undefined;
         render();
         try {
@@ -510,6 +676,7 @@
         await apiRequest(route('finish'), 'POST', { completed, failed, state: signal.aborted || detached ? 'stopped' : 'done' }, { headers });
       } finally {
         active = secret = stop = undefined;
+        order = [];
         if (!detached) report(signal.aborted ? text('Đã dừng đồng bộ.', 'Sync stopped.') :
           text('Đã xử lý ', 'Processed ') + completed + '/' + rows.length + (failed.length ? text(' · Lỗi ', ' · Failed ') + failed.length : ''), !!failed.length);
         document.dispatchEvent(new Event('ytu:songs-changed'));
@@ -519,7 +686,7 @@
   }
 
   async function begin(approve = false, automatic = false) {
-    if (active || !plan || plan.blocked) return;
+    if (active || fixing || !plan || plan.blocked) return;
     if (plan.deletes?.length && !approve) {
       asking = true;
       renderSummary();
@@ -527,6 +694,9 @@
       return;
     }
     const approvedPlan = plan;
+    // A dropped drive starts read-only. The browser asks only right after a click.
+    if (target === 'usb' && !automatic && (options.mode !== 'fromTarget' || options.delete) &&
+      await folder.requestPermission({ mode: 'readwrite' }).catch(() => '') !== 'granted') { report(message('usb_readonly'), true); return; }
     asking = false;
     note = undefined;
     renderSummary();
@@ -535,8 +705,10 @@
       const data = await makeRequest();
       const result = await apiRequest('/api/sync/run', 'POST', { ...data, approve, planId: approvedPlan.id, ...(automatic && { automatic }) });
       active = result.status;
+      const rows = approvedPlan.items.filter(row => row.action !== 'skip'), removes = row => row.action.startsWith('delete');
+      order = [...rows.filter(row => !removes(row)), ...rows.filter(removes)];
       secret = result.client;
-      if (target === 'usb') await runUSB(approvedPlan);
+      if (target === 'usb') await runUSB(order);
       else poll();
     } catch (error) {
       if (error.plan) plan = error.plan;
@@ -556,6 +728,7 @@
           render();
         } else if (active) {
           active = undefined;
+          order = [];
           note = { title: status.completed + '/' + status.total + (status.code ? ' · ' + message(status.code) : text(' · Đã xong', ' · Done')), error: !!status.code };
           document.dispatchEvent(new Event('ytu:songs-changed'));
           await predict(true);
@@ -685,6 +858,8 @@
       try { localStorage.setItem('ytu.sync-auto', autoTarget); } catch {}
     });
     nodes.controls.append(direction, conflict, nodes.removal, automatic);
+    nodes.names = node('section', '', 'names glass');
+    nodes.names.setAttribute('aria-label', text('Tên file trên USB', 'File names on USB'));
     nodes.rows = node('section', '', 'tb glass');
     nodes.rows.setAttribute('aria-label', text('So sánh hai bên', 'Comparison'));
     nodes.words = node('div');
@@ -703,7 +878,7 @@
     nodes.summary = node('div', '', 'sum glass');
     nodes.summary.append(nodes.words, nodes.back, nodes.approve, nodes.stop, nodes.run);
     mount.className = 'syn';
-    mount.replaceChildren(heading, pair, nodes.offline, nodes.controls, nodes.rows, nodes.summary);
+    mount.replaceChildren(heading, pair, nodes.offline, nodes.controls, nodes.names, nodes.rows, nodes.summary);
     render();
   }
 
@@ -715,6 +890,13 @@
     if (autoTarget === 'usb') runAutomatically();
   }).catch(() => {});
   document.addEventListener('ytu:tab', event => { if (event.detail === 'sync') { build(); load(); } });
+  for (const type of ['dragover', 'dragleave', 'drop']) document.addEventListener(type, event => {
+    if (!document.querySelector('#tab-sync.active') || !event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault(); // Otherwise the browser leaves the page to open the folder.
+    const ready = target === 'usb' && supported && !active && !fixing;
+    mount.classList.toggle('over', ready && type === 'dragover');
+    if (type === 'drop' && ready) dropUSB(event.dataTransfer.items[0]).catch(() => showToast(message('usb_removed'), 'error'));
+  });
   document.addEventListener('ytu:locale', () => {
     renderDriveUser();
     if (!autoTarget && !document.querySelector('#tab-sync.active')) return;

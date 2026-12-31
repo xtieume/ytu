@@ -136,6 +136,7 @@
   "settings.folder_path": "Path",
   "settings.folder_writable": "This folder is writable",
   "sys.missing": "{name} not found",
+  "music.redownload": "Get {title} from YouTube again",
   "job.redownload": "Download again",
   "job.downloading": "Downloading {n}%",
   "playlist.selected": "Selected {n} / {total}",

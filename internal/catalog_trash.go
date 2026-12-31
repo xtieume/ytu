@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -293,6 +294,8 @@ func (c *Catalog) pruneTrash(root *os.Root, index *libraryIndex, now time.Time) 
 	return changed
 }
 
+var replacementSuffix = regexp.MustCompile(`( \([0-9a-f]{8}\))+$`)
+
 // PublishReplacement finalizes a validated, staged download. The worker calls
 // this only once after the replacement has been opened successfully.
 func (c *Catalog) PublishReplacement(dir string, job *Job, stagedOutputPath string, embed bool) (string, error) {
@@ -340,7 +343,7 @@ func (c *Catalog) PublishReplacement(dir string, job *Job, stagedOutputPath stri
 	if !validCatalogFile(old.File) {
 		return "", os.ErrPermission
 	}
-	if old.Current.Type == job.Format && old.Current.Quality == job.Quality && old.VideoID == job.VideoID {
+	if !job.Refresh && old.Current.Type == job.Format && old.Current.Quality == job.Quality && old.VideoID == job.VideoID {
 		if info, statErr := root.Lstat(old.File); statErr == nil && info.Mode().IsRegular() && info.Size() != 0 {
 			return "", ErrSongConflict
 		}
@@ -357,7 +360,8 @@ func (c *Catalog) PublishReplacement(dir string, job *Job, stagedOutputPath stri
 
 	// Keep the catalog's title stable even if the replacement's video has a
 	// different title. A unique suffix prevents collisions with other songs.
-	name := strings.TrimSuffix(old.File, filepath.Ext(old.File)) + " (" + newCatalogID()[:8] + ")" + ext
+	base := replacementSuffix.ReplaceAllString(strings.TrimSuffix(old.File, filepath.Ext(old.File)), "")
+	name := base + " (" + newCatalogID()[:8] + ")" + ext
 	if err := moveSongFile(root, staged, name); err != nil {
 		return "", err
 	}

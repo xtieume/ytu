@@ -9,7 +9,7 @@ const seed = (page, files) => page.evaluate(async entries => {
     let folder = root;
     for (const name of names.slice(0, -1)) folder = await folder.getDirectoryHandle(name, {create: true});
     const writer = await (await folder.getFileHandle(names.at(-1), {create: true})).createWritable();
-    await writer.write(contents);
+    await writer.write(Array.isArray(contents) ? new Uint8Array(contents) : contents);
     await writer.close();
   }
 }, files);
@@ -306,6 +306,162 @@ module.exports = ({scenario, tab, pick, assert}) => {
     await runPlan(page, () => [{key: '1', kind: 'L', action: 'toRight', left: track('n.mp3', 'n'), rightTo: 'n.mp3'}]);
     // TC-82
     assert.deepEqual(page.inventory.map(item => [item.file, item.title]).sort(), [['Rap/Old/deep.mp3', 'deep'], ['top.mp3', 'top']]);
+  });
+
+  scenario('FOLDER20 a USB drive with videos is compared without needless reads', {init: () => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('test-usb', {create: true});
+    window.filesRead = 0;
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () { window.filesRead++; return read.call(this); };
+  }}, async page => {
+    await seed(page, {'DCIM/Camera/drive.mp4': 'abc', 'clip.webm': 'abc', 'match.mp3': 'abc', 'twin 1.mp3': 'same!', 'twin 2.mp3': 'same!', 'unique.mp3': 'nothing else has this size'});
+    await page.route('**/api/sync/sizes', route => route.fulfill({json: [3]}));
+    await runPlan(page, () => [{key: '1', kind: 'L', action: 'toRight', left: track('n.mp3', 'n'), rightTo: 'n.mp3'}]);
+    // TC-154 videos are left out, and only files that may equal another track are read
+    assert.deepEqual(page.inventory.map(item => [item.file, !!item.digest]).sort(), [['match.mp3', true], ['twin 1.mp3', true], ['twin 2.mp3', true], ['unique.mp3', false]]);
+    assert.equal(await page.evaluate(() => window.filesRead), 3);
+    // TC-155 a later comparison, also after a reload, does not read them again
+    const planned = page.waitForResponse('**/api/sync/plan');
+    await page.getByRole('button', {name: 'To library'}).click();
+    await planned;
+    assert.equal(await page.evaluate(() => window.filesRead), 3);
+    await page.reload();
+    await tab(page, 'sync');
+    const again = page.waitForResponse('**/api/sync/plan');
+    if (await page.getByRole('button', {name: 'Choose USB folder'}).isVisible()) await page.getByRole('button', {name: 'Choose USB folder'}).click();
+    await again;
+    assert.equal(await page.evaluate(() => window.filesRead), 0);
+    assert.equal(page.inventory.filter(item => item.digest).length, 3);
+  });
+
+  scenario('FOLDER21 tracks the browser hides are found on a dropped drive and get a usable name', {init: picker}, async page => {
+    await seed(page, {'ok.mp3': 'fine', 'Rap/taken｜x.mp3': 'other'});
+    await runPlan(page, () => [{key: '1', kind: 'L', action: 'toRight', left: track('n.mp3', 'n'), rightTo: 'n.mp3'}]);
+    const names = page.getByRole('region', {name: 'File names on USB'});
+    await names.getByText(/silently skips tracks/).waitFor();
+    const drop = files => page.evaluate(async files => {
+      const directory = await showDirectoryPicker();
+      const leaf = ([name, contents]) => ({name, isDirectory: false, file: done => done(new File([contents], name))});
+      const branch = (name, children) => ({name, isDirectory: true, createReader: () => { let sent = false; return {readEntries: done => { done(sent ? [] : children); sent = true; }}; }});
+      const event = new Event('drop', {bubbles: true, cancelable: true});
+      event.dataTransfer = {types: ['Files'], items: [{getAsFileSystemHandle: async () => directory,
+        webkitGetAsEntry: () => branch('usb', [leaf(['ok.mp3', 'fine']), leaf(['notes|.txt', 'x']), leaf(['._a|b.mp3', 'x']), branch('.Trashes', [leaf(['t|.mp3', 'x'])]), branch('Rap', files.map(leaf))])}]};
+      document.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, files);
+    // TC-156 only hidden music is listed, with the characters that cause it
+    assert.equal(await drop([['a|b.mp3', 'one'], ['t\u200bwo.mp3', 'two'], ['taken|x.mp3', 'mine!!']]), true);
+    await names.getByText('3 tracks cannot sync because their names have |, hidden characters').waitFor();
+    await names.getByText('Show new names').click();
+    assert.deepEqual(await names.getByRole('listitem').allInnerTexts(), ['Rap/a｜b.mp3', 'Rap/two.mp3', 'Rap/taken｜x (2).mp3']);
+    // TC-157 fixing writes checked copies, overwrites nothing and says what is left to delete
+    await names.getByRole('button', {name: 'Fix 3 names'}).click();
+    await names.getByText('3 tracks have a renamed copy that can sync').waitFor();
+    await names.getByText(/does not let a page delete/).waitFor();
+    assert.deepEqual(await drive(page), {'ok.mp3': 'fine', 'Rap/taken｜x.mp3': 'other', 'Rap/a｜b.mp3': 'one', 'Rap/two.mp3': 'two', 'Rap/taken｜x (2).mp3': 'mine!!'});
+    assert.ok(page.inventory.some(item => item.file === 'Rap/two.mp3'));
+    // TC-158 dropping the drive again does not make more copies, and a clean drive says so
+    await drop([['a|b.mp3', 'one']]);
+    await names.getByText('1 track has a renamed copy that can sync').waitFor();
+    assert.equal(await names.getByRole('button').count(), 0);
+    await drop([]);
+    await names.getByText(/No track is left out/).waitFor();
+    // TC-159 a refused permission changes nothing
+    await page.evaluate(() => { FileSystemHandle.prototype.requestPermission = async () => 'denied'; });
+    await drop([['c|d.mp3', 'four']]);
+    await names.getByRole('button', {name: 'Fix 1 name'}).click();
+    await page.getByText(/may not write to the drive/).waitFor();
+    await page.getByRole('button', {name: 'Run sync'}).click();
+    await page.getByText(/may not write to the drive/).waitFor();
+    assert.equal((await drive(page))['Rap/c｜d.mp3'], undefined);
+    assert.equal(page.finished, undefined);
+  });
+
+  scenario('FOLDER28 a sync shows covers from the drive and marks each finished row', {init: picker, viewport: {width: 1280, height: 720}}, async page => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const picture = Buffer.concat([Buffer.from('\0image/png\0\x03\0', 'latin1'), png]);
+    const tag = Buffer.concat([Buffer.from('ID3\x03\0\0\0\0\x01\0APIC\0\0\0', 'latin1'), Buffer.from([picture.length, 0, 0]), picture, Buffer.alloc(300)]);
+    const names = Array.from({length: 30}, (_, index) => 'song ' + String(index).padStart(2, '0') + '.mp3');
+    await seed(page, Object.fromEntries(names.map((name, index) => [name, index === 1 ? 'no cover' : [...tag, index]])));
+    let release, reached;
+    const held = new Promise(resolve => { release = resolve; }), third = new Promise(resolve => { reached = resolve; });
+    let sent = 0;
+    const sync = await runPlan(page, find => names.map(name => ({key: name, kind: 'R', action: 'toLeft', right: find(name), leftTo: name})), {file: async route => {
+      sent++;
+      if (sent === 2) return route.fulfill({status: 500, json: {code: 'sync_io'}});
+      if (sent === 3) { reached(); await held; }
+      return route.fulfill({json: {ok: true}});
+    }});
+    const list = page.getByRole('region', {name: 'Comparison'});
+    const row = name => list.locator('.tr').filter({hasText: name});
+    const drawn = name => row(name).locator('.art img').evaluate(async image => { await image.decode(); return image.naturalWidth; });
+    // TC-160 a track that is only on the drive shows the cover in its file, and a row out of view is not read
+    assert.equal(await drawn('song 00'), 1);
+    assert.equal(await row('song 01').locator('.art img').count(), 0);
+    assert.equal(await row('song 29').locator('.art img').count(), 0);
+    assert.equal(await list.getByRole('img', {name: 'Done'}).count(), 0);
+    const done = sync.run();
+    done.catch(() => {}); // An assertion below that fails first is the one to report.
+    await third;
+    // TC-161 finished rows end with a tick, a failed one with a warning, and the rest with nothing
+    await row('song 01').getByRole('img', {name: 'Failed'}).waitFor();
+    assert.equal(await row('song 00').locator('.cell:last-child').getByRole('img', {name: 'Done'}).count(), 1);
+    assert.equal(await list.locator('.mark').count(), 2);
+    assert.equal(await row('song 02').locator('.busy').count(), 1);
+    // TC-162 progress stays in view above the player at the top of a long list
+    await page.locator('.main').evaluate(main => { main.scrollTop = 0; });
+    for (const size of [{width: 1280, height: 720}, {width: 390, height: 844}]) {
+      await page.setViewportSize(size);
+      const bar = await page.locator('#redesign-sync .sum').boundingBox(), player = await page.locator('.deck').boundingBox();
+      assert.ok(await page.getByText('2/30 · song 02').isVisible());
+      if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + size.width + '.png'});
+      assert.ok(bar.y > 0 && bar.y + bar.height <= player.y && player.y - bar.y - bar.height < 30, JSON.stringify({size, bar, player}));
+      if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + size.width + '.png'});
+    }
+    release();
+    await done;
+    assert.deepEqual([page.finished.completed, page.finished.failed], [30, ['song 01.mp3']]);
+  });
+
+  scenario('FOLDER29 a large track is sent from the drive in parts below the proxy limit', {init: picker}, async page => {
+    await seed(page, {'small.mp3': 'x'});
+    page.setDefaultTimeout(10000);
+    const size = 40 * 1024 * 1024;
+    await page.evaluate(async size => {
+      const writer = await (await (await showDirectoryPicker()).getFileHandle('large.mp3', {create: true})).createWritable();
+      await writer.write(new Uint8Array(size));
+      await writer.close();
+    }, size);
+    const sent = [];
+    const sync = await runPlan(page, find => ['large.mp3', 'small.mp3'].map(name => ({key: name, kind: 'R', action: 'toLeft', right: find(name), leftTo: name})), {file: route => {
+      const query = new URL(route.request().url()).searchParams;
+      sent.push([query.get('key'), query.get('offset')]);
+      return route.fulfill({json: {ok: true}});
+    }});
+    await sync.run();
+    // TC-164
+    const part = 32 * 1024 * 1024;
+    assert.deepEqual(sent, [['large.mp3', '0'], ['large.mp3', String(part)], ['small.mp3', null]]);
+    assert.deepEqual(page.finished.failed, []);
+  });
+
+  scenario('FOLDER28 a Google Drive sync marks its rows from the server status', {}, async page => {
+    const status = {id: 'drive', target: 'drive', state: 'running', total: 3, completed: 2, current: 'c', failed: ['b']};
+    let started = false;
+    const row = (name, action) => ({key: name, kind: 'L', action, left: {...track(name + '.mp3', 'x'), title: name}, rightTo: name + '.mp3'});
+    await page.route('**/api/sync/targets', route => route.fulfill({json: {localPath: '/music', driveConfigured: true, driveConnected: true}}));
+    await page.route('**/api/sync/plan', route => route.fulfill({json: {id: 'reviewed', deletes: ['c'], items: [row('c', 'deleteLeft'), row('skipped', 'skip'), row('a', 'toRight'), row('b', 'toRight')]}}));
+    await page.route('**/api/sync/run', route => { started = true; return route.fulfill({json: {status: {...status, completed: 0, failed: []}, client: ''}}); });
+    await page.route('**/api/sync/status', route => route.fulfill({json: started ? status : {state: 'idle'}}));
+    await tab(page, 'sync');
+    await page.getByRole('button', {name: 'Google Drive', exact: true}).click();
+    await page.getByRole('button', {name: 'Run sync'}).click();
+    await page.getByRole('button', {name: 'Delete and sync'}).click();
+    // TC-163 copies come before deletions, whatever the order in the list
+    const list = page.getByRole('region', {name: 'Comparison'});
+    await list.getByRole('img', {name: 'Failed'}).waitFor();
+    assert.deepEqual(await list.locator('.tr:not(.hd)').evaluateAll(rows => rows.map(row => row.querySelector('.tn b').textContent + ' ' + (row.querySelector('.mark')?.title || (row.querySelector('.busy') ? 'busy' : '')))),
+      ['c busy', 'skipped ', 'a Done', 'b Failed']);
   });
 
   scenario('FOLDER04 copies land in subfolders on a USB drive', {init: picker}, async page => {

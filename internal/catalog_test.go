@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -203,6 +204,17 @@ func TestPublishReplacementPreservesOldFileOnFailureAndIdentityOnSuccess(t *test
 			if found.File != filepath.Base(output) || found.FileMissing || found.ID != initial.ID ||
 				found.AddedAt != initial.AddedAt || found.Title != initial.Title || !found.Liked || found.Current.Kbps != 320 {
 				t.Fatalf("replacement changed identity or metadata: %+v", found)
+			}
+			again := filepath.Join(staging, "again.mp3")
+			silentSongFile(t, again)
+			job.Refresh = true
+			output, err = catalog.PublishReplacement(dir, job, again, false)
+			if name := filepath.Base(output); err != nil || strings.Count(name, "(") != 1 || !strings.HasPrefix(name, "original (") {
+				t.Fatalf("same version again: %q %v", output, err)
+			}
+			job.Refresh = false
+			if keep {
+				found.Older = found.Older[:1]
 			}
 			_, statErr := os.Stat(file)
 			if keep && (statErr != nil || len(found.Older) != 1) || !keep && (!errors.Is(statErr, os.ErrNotExist) || len(found.Older) != 0) {

@@ -23,6 +23,14 @@ html[data-theme="dark"] { color-scheme: dark; }
 .box #btn-fetch { padding: 0 11px; }
 .main { width: 100%; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
 .tab-content:not(.active) { display: none; }
+/* Only the track list scrolls. A narrow or low window scrolls the whole page. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .main:has(> .active .library-layout) { display: flex; flex-direction: column; overflow: hidden; }
+  .main > .active:has(.library-layout) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .library-layout:not([hidden]) { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .library-layout .panel { display: flex; flex-direction: column; max-height: 100%; box-sizing: border-box; align-self: start; }
+  .library-layout .track-list { min-height: 0; overflow-y: auto; }
+}
 .foot { flex: none; position: relative; }
 @media (min-width: 900px) and (max-width: 1180px) {
   .ytu .top { gap: 14px; }

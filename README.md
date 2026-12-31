@@ -23,6 +23,7 @@ Thư viện nhạc cá nhân: tải từ YouTube, nghe trên trình duyệt, đ�
 ## Tính năng
 
 - **Tìm hoặc dán link trong cùng một ô.** Gõ tên để tìm trong thư viện, dán link YouTube để xem trước rồi tải.
+- **Tải lại một bài bằng một lần bấm.** Nút tải lại trên từng bài dùng link gốc, hoặc tìm trên YouTube theo tên. Chỉ thay khi tên và độ dài khớp; bản cũ nằm trong `.trash` 30 ngày.
 - **Tải MP3, MP4, WEBM.** MP3 128, 192 hoặc 320 kbps (mặc định 128 kbps); video 720p, 1080p hoặc cao nhất. Tải cả playlist và chọn từng bài.
 - **Lỗi rõ ràng.** Mỗi lỗi có câu giải thích và nút **Xem lỗi thật** để đọc nguyên văn thông báo của `yt-dlp`.
 - **Nghe ngay trên trình duyệt.** Yêu thích, hàng chờ, phát ngẫu nhiên, lặp lại và sóng nhạc.
@@ -124,11 +125,13 @@ Thể loại có sẵn: Nhạc trẻ, Remix, Bolero, Rap, Lofi, Không lời, Kh
 
 ### USB
 
-Dùng Chrome hoặc Edge trên máy đang cắm USB, mở ytu qua HTTPS hoặc `localhost`. Vào **Đồng bộ**, chọn thư mục trên USB, xem lại danh sách rồi bấm **Đồng bộ ngay**. Giữ tab mở đến khi xong, và tháo USB bằng hệ điều hành trước khi rút.
+Trình duyệt bỏ qua file có ký tự lạ trong tên, ví dụ `|`, mà không báo. Kéo USB thả vào trang **Đồng bộ** để ytu tìm các bài đó và tạo bản có tên hợp lệ. Bản tên cũ phải xóa tay.
+
+Dùng Chrome hoặc Edge trên máy đang cắm USB, mở ytu qua HTTPS hoặc `localhost`. Vào **Đồng bộ**, chọn thư mục trên USB, xem lại danh sách rồi bấm **Đồng bộ ngay**. Bài nào xong thì cuối dòng có dấu tick. Giữ tab mở đến khi xong, và tháo USB bằng hệ điều hành trước khi rút.
 
 ### Thư mục con
 
-ytu đọc nhạc trong mọi thư mục con ở cả hai bên và chép vào đúng thư mục đó ở bên kia. Bài nằm khác thư mục được chuyển chỗ, không bị chép thêm bản nữa. Cách xếp trong thư viện được ưu tiên; chọn **Về thư viện** để làm theo USB hoặc Drive. Bài chưa xếp không bao giờ kéo bài đã xếp ra khỏi thư mục.
+ytu chỉ đồng bộ file nhạc, video được bỏ qua. ytu đọc nhạc trong mọi thư mục con ở cả hai bên và chép vào đúng thư mục đó ở bên kia. Bài nằm khác thư mục được chuyển chỗ, không bị chép thêm bản nữa. Cách xếp trong thư viện được ưu tiên; chọn **Về thư viện** để làm theo USB hoặc Drive. Bài chưa xếp không bao giờ kéo bài đã xếp ra khỏi thư mục.
 
 ### Google Drive
 

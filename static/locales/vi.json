@@ -136,6 +136,7 @@
   "settings.folder_path": "Đường dẫn",
   "settings.folder_writable": "Ghi được vào thư mục này",
   "sys.missing": "Thiếu {name}",
+  "music.redownload": "Tải lại {title} từ YouTube",
   "job.redownload": "Tải lại",
   "job.downloading": "Đang tải {n}%",
   "playlist.selected": "Đã chọn {n} / {total}",

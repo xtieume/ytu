@@ -17,6 +17,7 @@
     "REQ-0002-19",
     "REQ-0002-20",
     "REQ-0002-21",
+    "REQ-0002-22",
     "REQ-0002-08"
   ],
   "allowed_paths": [
@@ -59,7 +60,7 @@
     "go-build",
     "coverage"
   ],
-  "revision": 10,
+  "revision": 11,
   "risk": "high",
   "spec": "docs/specs/F-0002/spec.md"
 }

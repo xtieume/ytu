@@ -65,6 +65,7 @@ before(async () => {
       return respond(200, settings);
     }
     if (url.pathname === '/api/library') return respond(200, tracks);
+    if (url.pathname === '/api/sync/sizes') return respond(200, [3, 9]);
     if (url.pathname === '/api/sync/targets') return respond(200, {localPath: '/downloads', driveConfigured: false});
     if (url.pathname === '/api/sync/status') return respond(200, {state: 'idle'});
     if (url.pathname === '/api/jobs' || url.pathname === '/api/history') return respond(200, []);
@@ -544,7 +545,8 @@ scenario('CATALOG cover search preserves results and supports batch selection', 
     { url: '/api/artwork?file=' + encodeURIComponent(tracks[0].file) + '&v=2', title: 'Second cover', source: 'local' },
   ];
   await page.route('**/api/songs/demo/covers**', route => route.fulfill({ json: { original: true, candidates } }));
-  await page.route('**/api/songs/demo/cover', route => route.fulfill({ json: {} }));
+  let applied; // The server reads a chosen link only from JSON.
+  await page.route('**/api/songs/demo/cover', route => { applied = route.request().postDataJSON(); return route.fulfill({ json: {} }); });
   await page.locator('#bulk-cover').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('checkbox', { name: 'Select all' }).uncheck();
@@ -560,6 +562,7 @@ scenario('CATALOG cover search preserves results and supports batch selection', 
   await dialog.getByRole('button', { name: 'Second cover' }).click();
   await dialog.getByRole('button', { name: 'Apply cover' }).click();
   await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(applied, { url: candidates[1].url, ratio: '1:1' });
 });
 
 scenario('VERSION disables an identical version and preserves failed downloads', {}, async page => {
@@ -580,6 +583,29 @@ scenario('VERSION disables an identical version and preserves failed downloads',
   await dialog.getByRole('alert').getByText(/old version is still available/i).waitFor();
   assert.equal(delivered.quality, '128k');
   assert.equal(delivered.keepOld, true);
+});
+
+scenario('REDOWNLOAD one click fetches the song again and asks for a link without a sure match', {}, async page => {
+  await mountCatalog(page);
+  let reply = { status: 201, json: { job: {}, match: 'Bài A (MV)' } };
+  const sent = [];
+  await page.route('**/api/songs/demo/redownload', async route => { sent.push(route.request().postDataJSON()); await route.fulfill(reply); });
+  const again = rows(page).first().getByRole('button', { name: 'from YouTube again' });
+  await again.click();
+  await page.getByText('Downloading again: Bài A').waitFor();
+  await page.getByText('From video: Bài A (MV)').waitFor();
+  assert.deepEqual(sent, [{ same: true }]);
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  reply = { status: 409, json: { code: 'duplicate' } };
+  await again.click();
+  await page.getByText('This track is already downloading').waitFor();
+  reply = { status: 503, json: { code: 'missing_ytdlp' } };
+  await again.click();
+  await page.getByText('yt-dlp not found').first().waitFor();
+  reply = { status: 404, json: { code: 'song_not_found' } };
+  await again.click();
+  await page.getByRole('dialog').getByRole('alert').getByText(/No video clearly matches/).waitFor();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Source link' }).waitFor();
 });
 
 scenario('USB preview copies a real browser file through the sync endpoints', {
@@ -1294,6 +1320,29 @@ scenario('PLAYLISTKEYS traps focus and Escape returns to the search input', {
   await page.keyboard.press('Escape');
   assert.equal(await picker.isVisible(), false);
   await page.waitForFunction(() => document.activeElement.id === 'url-input');
+});
+
+scenario('LAYOUT only the track list scrolls on a computer', {
+  viewport: { width: 1280, height: 760 },
+  prepare: page => page.route('**/api/library', route => route.fulfill({ json: Array.from({ length: 80 }, (_, index) => ({
+    id: String(index), liked: true, file: 'track-' + index + '.mp3', title: 'Song ' + index, format: 'mp3',
+  })) })),
+}, async page => {
+  const place = () => page.evaluate(() => ['.turntable', '#library-panel .ph'].map(name => document.querySelector(name).getBoundingClientRect().top));
+  const before = await place();
+  await rows(page).nth(5).hover();
+  await page.mouse.wheel(0, 100000);
+  await page.waitForFunction(() => document.getElementById('track-list').scrollTop > 1000);
+  assert.deepEqual(await place(), before);
+  const last = await rows(page).last().boundingBox(), player = await page.locator('.deck').boundingBox();
+  assert.ok(last.y > before[1] && last.y + last.height <= player.y);
+  assert.equal(await page.locator('main').evaluate(main => main.scrollHeight - main.clientHeight), 0);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + 'lib.png' });
+  await tab(page, 'favorites');
+  assert.equal(await page.locator('#track-list').evaluate(list => list.scrollTop), 0);
+  // A low window has no room for the player and a list, so the page scrolls.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  assert.ok(await page.locator('main').evaluate(main => main.scrollHeight > main.clientHeight));
 });
 
 scenario('LARGE library keeps 1000 songs searchable and the last row reachable', {
