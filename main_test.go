@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -310,6 +311,26 @@ func TestRunStartupErrors(t *testing.T) {
 				t.Fatalf("run = %v, want error containing %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestIsYtuRecognisesARunningCopy(t *testing.T) {
+	page := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "static/index.html") })
+	other := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "<title>Another app</title>") })
+	for name, test := range map[string]struct {
+		handler http.Handler
+		want    bool
+	}{
+		"open": {page, true}, "with Basic Auth": {requireBasicAuth(page, "user", "password"), true}, "another app": {other, false},
+	} {
+		server := httptest.NewServer(test.handler)
+		if got := isYtu(server.URL); got != test.want {
+			t.Errorf("%s: isYtu = %v, want %v", name, got, test.want)
+		}
+		server.Close()
+		if isYtu(server.URL) {
+			t.Errorf("%s: a stopped server was reported as running", name)
+		}
 	}
 }
 

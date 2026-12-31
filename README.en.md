@@ -61,7 +61,7 @@ Open `http://localhost:8080`. The image includes `yt-dlp`, `ffmpeg` and `deno`. 
    ./ytu
    ```
 
-The browser opens `http://localhost:8080`.
+The browser opens `http://localhost:8080`. Closing the tab does not stop ytu; running the command again opens the running copy. Press `Ctrl+C` to stop it.
 
 ### NAS Synology
 

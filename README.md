@@ -61,7 +61,7 @@ Mở `http://localhost:8080`. Image đã có sẵn `yt-dlp`, `ffmpeg` và `deno`
    ./ytu
    ```
 
-Trình duyệt tự mở `http://localhost:8080`.
+Trình duyệt tự mở `http://localhost:8080`. Đóng tab không tắt ytu; chạy lại lệnh sẽ mở bản đang chạy. Bấm `Ctrl+C` để tắt.
 
 ### NAS Synology
 

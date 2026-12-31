@@ -71,7 +71,16 @@ func main() {
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", options.port))
 	if err != nil {
-		log.Fatalf("server error: %v", err)
+		// Closing the browser tab leaves ytu running, so a second launch returns to it.
+		address := fmt.Sprintf("http://localhost:%d", options.port)
+		if !isYtu(address) {
+			log.Fatalf("cannot use port %d: %v\nTo use another port, run: ytu -port %d", options.port, err, options.port+1)
+		}
+		log.Printf("ytu is already running on %s", address)
+		if !options.noBrowser {
+			openBrowser(ctx, address)
+		}
+		return
 	}
 	if err := run(ctx, listener, options); err != nil {
 		log.Fatal(err)
@@ -292,6 +301,18 @@ func run(ctx context.Context, listener net.Listener, options appOptions) error {
 		log.Println("bye")
 		return nil
 	}
+}
+
+// isYtu reports whether the program that answers at address is ytu, with or without Basic Auth.
+func isYtu(address string) bool {
+	client := http.Client{Timeout: 3 * time.Second}
+	response, err := client.Get(address)
+	if err != nil {
+		return false
+	}
+	defer response.Body.Close()
+	page, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
+	return strings.Contains(string(page), "<title>ytu") || strings.HasPrefix(response.Header.Get("WWW-Authenticate"), `Basic realm="ytu"`)
 }
 
 func hasLibraryState(configDir, historyDir string) bool {
