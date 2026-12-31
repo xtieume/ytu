@@ -1,0 +1,52 @@
+{
+  "acceptance": [
+    "REQ-0001-01",
+    "REQ-0001-02",
+    "REQ-0001-03",
+    "REQ-0001-04",
+    "REQ-0001-05",
+    "REQ-0001-06",
+    "REQ-0001-07"
+  ],
+  "allowed_paths": [
+    "static/index.html",
+    ".gitignore",
+    "package.json",
+    "package-lock.json",
+    "go.mod",
+    "go.sum",
+    ".harness/profile.json",
+    ".github/workflows/test.yml",
+    "static/library.css",
+    "static/library.js",
+    "static/app.js",
+    "tests/ui*",
+    "internal/folders*",
+    "internal/handlers.go",
+    "internal/settings.go",
+    "compose*.yaml",
+    "static/style.css",
+    "static/theme.js",
+    "static/locales/*.json",
+    "internal/library.go",
+    "internal/library_test.go",
+    "main.go",
+    ".agents/rules/02-coding.md",
+    "docs/specs/F-0001/**",
+    ".harness/features/F-0001/**",
+    ".harness/index.json"
+  ],
+  "behavior": "Theme switch, dropdown alignment and library artwork",
+  "dependencies": [],
+  "id": "F-0001",
+  "required_checks": [
+    "go-test",
+    "usb-test",
+    "ui-test",
+    "go-vet",
+    "go-build"
+  ],
+  "revision": 4,
+  "risk": "low",
+  "spec": "docs/specs/F-0001/spec.md"
+}

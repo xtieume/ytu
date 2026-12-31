@@ -1,0 +1,19 @@
+name: Harness configuration
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check generated configuration without rewriting it
+        run: python3 -I .harness/tools/harness.py sync --check --root .

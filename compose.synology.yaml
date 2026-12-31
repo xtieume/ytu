@@ -1,0 +1,18 @@
+services:
+  ytu:
+    user: "${YTU_UID:?Set NAS file owner UID}:${YTU_GID:?Set NAS file owner GID}"
+    environment:
+      YTU_OUTPUT_LABEL: "${YTU_DOWNLOADS_SOURCE:-/volume1/Locals}"
+      YTU_AUTH_USER: "${YTU_AUTH_USER:?Set the Basic Auth username}"
+      YTU_AUTH_PASSWORD: "${YTU_AUTH_PASSWORD:?Set the Basic Auth password}"
+    volumes:
+      - type: bind
+        source: "${YTU_DATA_SOURCE:-./data}"
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${YTU_DOWNLOADS_SOURCE:-/volume1/Locals}"
+        target: /downloads
+        bind:
+          create_host_path: false

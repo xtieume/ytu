@@ -1,0 +1,13 @@
+{
+  "name": "ytu-ui-checks",
+  "private": true,
+  "scripts": {
+    "test:ui": "node --test tests/ui.test.cjs",
+    "test:coverage": "node tests/coverage.cjs"
+  },
+  "devDependencies": {
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-instrument": "6.0.3",
+    "playwright": "1.65.2"
+  }
+}

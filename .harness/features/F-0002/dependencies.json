@@ -1,0 +1,42 @@
+{
+  "allowed_paths": [
+    "static/**",
+    "internal/**",
+    "main.go",
+    "main_test.go",
+    "package.json",
+    "package-lock.json",
+    ".harness/profile.json",
+    "go.mod",
+    "go.sum",
+    "compose*.yaml",
+    "README.md",
+    "tests/**",
+    ".agents/**",
+    "AGENTS.md",
+    ".dockerignore",
+    ".gitattributes",
+    ".githooks/**",
+    ".github/**",
+    ".harness/*",
+    ".harness/tools/**",
+    "scripts/harness",
+    "Dockerfile",
+    "docs/images/**",
+    "docs/specs/_template.md",
+    "docs/specs/F-0002/**",
+    ".harness/features/F-0002/**",
+    ".harness/index.json"
+  ],
+  "dependencies": [],
+  "id": "F-0002",
+  "required_checks": [
+    "go-test",
+    "usb-test",
+    "ui-test",
+    "go-vet",
+    "go-build",
+    "coverage"
+  ],
+  "revision": 10
+}

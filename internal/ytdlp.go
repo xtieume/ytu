@@ -7,117 +7,138 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // VideoMeta holds metadata fetched from yt-dlp.
 type VideoMeta struct {
-	Title        string `json:"title"`
-	ThumbnailURL string `json:"thumbnailUrl"`
-	Duration     int    `json:"duration"`
-	ID           string `json:"id"`
-	WebpageURL   string `json:"webpageUrl"`
+	Title         string `json:"title"`
+	Channel       string `json:"channel"`
+	ThumbnailURL  string `json:"thumbnailUrl"`
+	Duration      int    `json:"duration"`
+	ID            string `json:"id"`
+	WebpageURL    string `json:"webpageUrl"`
+	IsLive        bool   `json:"isLive"`
+	SourceKbps    int    `json:"sourceKbps,omitempty"`
+	AlreadyExists bool   `json:"alreadyExists"`
 }
 
 type ytdlpMeta struct {
-	Title      string `json:"title"`
-	Thumbnail  string `json:"thumbnail"`
-	Duration   int    `json:"duration"`
-	ID         string `json:"id"`
-	WebpageURL string `json:"webpage_url"`
-	Thumbnails []struct {
-		URL        string `json:"url"`
-		Preference int    `json:"preference"`
+	Title        string  `json:"title"`
+	Channel      string  `json:"channel"`
+	Uploader     string  `json:"uploader"`
+	Thumbnail    string  `json:"thumbnail"`
+	Duration     float64 `json:"duration"`
+	ID           string  `json:"id"`
+	IsLive       bool    `json:"is_live"`
+	LiveStatus   string  `json:"live_status"`
+	AudioBitrate float64 `json:"abr"`
+	Availability string  `json:"availability"`
+	Thumbnails   []struct {
+		URL string `json:"url"`
 	} `json:"thumbnails"`
 }
 
-// FetchMetadata calls yt-dlp --dump-json to get video metadata.
-func FetchMetadata(url string) (*VideoMeta, error) {
-	out, err := exec.Command("yt-dlp", "--dump-json", "--no-playlist", url).Output()
+func FetchMetadata(raw string) (*VideoMeta, error) {
+	return FetchMetadataContext(context.Background(), raw)
+}
+
+// A small ARM server needs about 25 seconds to solve YouTube's player challenge.
+const lookupTimeout = 60 * time.Second
+
+func FetchMetadataContext(parent context.Context, raw string) (*VideoMeta, error) {
+	link, err := ParseYouTubeURL(raw)
 	if err != nil {
-		return nil, fmt.Errorf("yt-dlp metadata failed: %w%s", err, stderrOf(err))
+		return nil, err
+	}
+	if link.VideoID == "" {
+		return nil, downloadFailure("playlist", "This link opens a playlist.", false)
+	}
+	ctx, cancel := context.WithTimeout(parent, lookupTimeout)
+	defer cancel()
+	cmd := downloaderCommand(ctx, "--dump-json", "--no-playlist", "--", link.VideoURL())
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, classifyDownloadError(ctx, err, stderrOf(err))
 	}
 	var meta ytdlpMeta
-	if err := json.Unmarshal(out, &meta); err != nil {
-		return nil, fmt.Errorf("parse metadata: %w", err)
+	if err := json.Unmarshal(out, &meta); err != nil || meta.ID != link.VideoID {
+		return nil, structuredDownloadError(fmt.Errorf("invalid yt-dlp video metadata: %v", err))
 	}
-
-	// Use yt-dlp's pre-selected thumbnail (already validated as available).
-	// Iterating thumbnails by preference can land on maxresdefault which returns 404.
-	thumb := meta.Thumbnail
-
+	if meta.IsLive || meta.LiveStatus == "is_live" || meta.LiveStatus == "is_upcoming" {
+		return nil, downloadFailure("live", "Wait until this video finishes streaming.", false)
+	}
+	if meta.Channel == "" {
+		meta.Channel = meta.Uploader
+	}
 	return &VideoMeta{
-		Title:        meta.Title,
-		ThumbnailURL: thumb,
-		Duration:     meta.Duration,
-		ID:           meta.ID,
-		WebpageURL:   meta.WebpageURL,
+		ID: meta.ID, Title: meta.Title, Channel: meta.Channel, ThumbnailURL: meta.Thumbnail,
+		Duration: int(meta.Duration), WebpageURL: link.VideoURL(), SourceKbps: int(meta.AudioBitrate),
 	}, nil
 }
 
 // PlaylistItem is one item from a flat playlist dump.
 type PlaylistItem struct {
-	Index    int    `json:"index"`
-	ID       string `json:"id"`
-	URL      string `json:"url"`
-	Title    string `json:"title"`
-	Duration int    `json:"duration"`
-	Thumb    string `json:"thumbnail"`
+	Index     int    `json:"index"`
+	ID        string `json:"id"`
+	URL       string `json:"url"`
+	Title     string `json:"title"`
+	Duration  int    `json:"duration"`
+	Thumb     string `json:"thumbnail"`
+	Exists    bool   `json:"alreadyExists"`
+	ErrorCode string `json:"errorCode,omitempty"`
 }
 
-// FetchPlaylist calls yt-dlp --flat-playlist to list videos.
-func FetchPlaylist(url string) ([]PlaylistItem, error) {
-	cmd := exec.Command("yt-dlp", "--flat-playlist", "--yes-playlist", "--dump-json", url)
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("yt-dlp playlist failed: %w%s", err, stderrOf(err))
-	}
+func FetchPlaylist(raw string) ([]PlaylistItem, error) {
+	return FetchPlaylistContext(context.Background(), raw)
+}
 
+func FetchPlaylistContext(parent context.Context, raw string) ([]PlaylistItem, error) {
+	link, err := ParseYouTubeURL(raw)
+	if err != nil {
+		return nil, err
+	}
+	if link.PlaylistID == "" {
+		return nil, downloadFailure("invalid_link", "Use a YouTube playlist link.", false)
+	}
+	ctx, cancel := context.WithTimeout(parent, lookupTimeout)
+	defer cancel()
+	cmd := downloaderCommand(ctx, "--flat-playlist", "--yes-playlist", "--dump-json", "--ignore-errors", "--", link.PlaylistURL())
+	out, err := cmd.Output()
+	if err != nil && (ctx.Err() != nil || len(out) == 0) {
+		return nil, classifyDownloadError(ctx, err, stderrOf(err))
+	}
 	items := make([]PlaylistItem, 0)
-	idx := 1
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if line == "" {
+		var entry ytdlpMeta
+		if line == "" || json.Unmarshal([]byte(line), &entry) != nil {
 			continue
 		}
-		var entry struct {
-			ID         string  `json:"id"`
-			URL        string  `json:"url"`
-			Title      string  `json:"title"`
-			Duration   float64 `json:"duration"` // yt-dlp outputs 339.0 not 339
-			Thumb      string  `json:"thumbnail"`
-			Thumbnails []struct {
-				URL    string `json:"url"`
-				Width  int    `json:"width"`
-				Height int    `json:"height"`
-			} `json:"thumbnails"`
+		item := PlaylistItem{
+			Index: len(items) + 1, ID: entry.ID, Title: entry.Title,
+			Duration: int(entry.Duration), Thumb: entry.Thumbnail,
 		}
-		if err := json.Unmarshal([]byte(line), &entry); err != nil {
-			continue
+		if videoIDPattern.MatchString(entry.ID) {
+			item.URL = (YouTubeLink{VideoID: entry.ID}).VideoURL()
+		} else {
+			item.ErrorCode = "removed"
 		}
-		itemURL := entry.URL
-		if itemURL == "" {
-			itemURL = "https://www.youtube.com/watch?v=" + entry.ID
+		if entry.Availability == "private" || entry.Title == "[Private video]" {
+			item.ErrorCode = "private"
+		} else if entry.Title == "[Deleted video]" {
+			item.ErrorCode = "removed"
 		}
-		// flat-playlist entries may only have thumbnails[] not thumbnail
-		thumb := entry.Thumb
-		if thumb == "" {
-			for _, t := range entry.Thumbnails {
-				if thumb == "" || (t.Width > 0 && t.Height > 0) {
-					thumb = t.URL
-				}
-			}
+		if item.Thumb == "" && len(entry.Thumbnails) > 0 {
+			item.Thumb = entry.Thumbnails[len(entry.Thumbnails)-1].URL
 		}
-		items = append(items, PlaylistItem{
-			Index:    idx,
-			ID:       entry.ID,
-			URL:      itemURL,
-			Title:    entry.Title,
-			Duration: int(entry.Duration),
-			Thumb:    thumb,
-		})
-		idx++
+		items = append(items, item)
+	}
+	if len(items) == 0 {
+		return nil, downloadFailure("empty_playlist", "This playlist has no downloadable videos.", false)
 	}
 	return items, nil
 }
@@ -126,8 +147,8 @@ func FetchPlaylist(url string) ([]PlaylistItem, error) {
 func BuildYtdlpArgs(job *Job, outputDir string) []string {
 	args := []string{
 		"--no-playlist",
-		"--newline",
-		"-o", outputDir + "/%(title)s.%(ext)s",
+		"--newline", "--progress", "--retries", "0", "--fragment-retries", "0", "--socket-timeout", "12", "--print", "after_move:__YTU_FILE__%(filepath)s",
+		"-o", filepath.Join(outputDir, "%(title).160B.%(ext)s"),
 	}
 
 	switch job.Format {
@@ -135,7 +156,7 @@ func BuildYtdlpArgs(job *Job, outputDir string) []string {
 		args = append(args, "--extract-audio", "--audio-format", "mp3")
 		switch job.Quality {
 		case "320k":
-			args = append(args, "--audio-quality", "0")
+			args = append(args, "--audio-quality", "320K")
 		case "192k":
 			args = append(args, "--audio-quality", "192K")
 		default: // 128k
@@ -161,7 +182,7 @@ func BuildYtdlpArgs(job *Job, outputDir string) []string {
 		}
 	}
 
-	args = append(args, job.URL)
+	args = append(args, "--", job.URL)
 	return args
 }
 
@@ -181,89 +202,87 @@ func ParseProgress(line string) (percent float64, speed, eta string, ok bool) {
 	return p, m[2], m[3], true
 }
 
-// outputFileRe matches the "Destination:" or "[ExtractAudio]" output lines.
-var destRe = regexp.MustCompile(`(?:Destination|Merging formats into):\s+(.+)`)
-var extractRe = regexp.MustCompile(`\[ExtractAudio\] Destination:\s+(.+)`)
-
-// RunDownload runs yt-dlp for the given job, calling progressFn on each update.
-// Returns the output file path on success.
-func RunDownload(ctx context.Context, job *Job, outputDir string, progressFn func(percent float64, speed, eta string)) (string, error) {
-	args := BuildYtdlpArgs(job, outputDir)
-	cmd := exec.CommandContext(ctx, "yt-dlp", args...)
-
-	// Store cancel reference via context already handles kill,
-	// but we also store cmd for direct kill if needed.
+// RunDownload writes all temporary and finished outputs under stagingDir.
+func RunDownload(ctx context.Context, job *Job, stagingDir string, progressFn func(percent float64, speed, eta string), converting func(), embed bool) (string, error) {
+	args := BuildYtdlpArgs(job, stagingDir)
+	if job.Format == "mp4" || job.Format == "webm" {
+		if HasFFmpeg() {
+			args = append([]string{"--merge-output-format", job.Format, "--remux-video", job.Format}, args...)
+		} else {
+			for i, argument := range args {
+				if argument == "-f" && i+1 < len(args) {
+					height := ""
+					switch job.Quality {
+					case "720p":
+						height = "[height<=720]"
+					case "1080p":
+						height = "[height<=1080]"
+					}
+					args[i+1] = "best[ext=" + job.Format + "]" + height
+					break
+				}
+			}
+		}
+	}
+	if embed {
+		args = append([]string{"--embed-thumbnail"}, args...)
+	}
+	cmd := downloaderCommand(ctx, args...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return "", err
 	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		return "", err
-	}
-
+	var stderr limitedDiagnostic
+	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
-		return "", fmt.Errorf("start yt-dlp: %w", err)
+		return "", classifyDownloadError(ctx, err, "")
 	}
-
 	var outputPath string
-	var stderrLines []string
-
-	// Read stderr in background
-	stderrDone := make(chan struct{})
-	go func() {
-		defer close(stderrDone)
-		scanner := bufio.NewScanner(stderr)
-		for scanner.Scan() {
-			stderrLines = append(stderrLines, scanner.Text())
-		}
-	}()
-
 	scanner := bufio.NewScanner(stdout)
+	scanner.Buffer(make([]byte, 4096), 1024*1024)
 	for scanner.Scan() {
 		line := scanner.Text()
 		if p, sp, e, ok := ParseProgress(line); ok {
 			progressFn(p, sp, e)
 		}
-		// Capture output file path
-		if m := extractRe.FindStringSubmatch(line); m != nil {
-			outputPath = strings.TrimSpace(m[1])
-		} else if m := destRe.FindStringSubmatch(line); m != nil {
-			outputPath = strings.TrimSpace(m[1])
+		if strings.HasPrefix(line, "[ExtractAudio]") || strings.HasPrefix(line, "[Merger]") ||
+			strings.HasPrefix(line, "[EmbedThumbnail]") || strings.HasPrefix(line, "[VideoRemuxer]") {
+			converting()
+		}
+		if actual, ok := strings.CutPrefix(line, "__YTU_FILE__"); ok {
+			outputPath = actual
 		}
 	}
-
-	<-stderrDone // must finish reading before Wait closes the pipe
+	if scanner.Err() != nil {
+		_ = cmd.Cancel()
+	}
 	if err := cmd.Wait(); err != nil {
-		if ctx.Err() != nil {
-			return "", fmt.Errorf("cancelled")
-		}
-		return "", fmt.Errorf("yt-dlp error: %w — %s", err, strings.Join(errorLines(stderrLines), "; "))
+		return "", classifyDownloadError(ctx, err, stderr.text)
+	}
+	if err := scanner.Err(); err != nil {
+		return "", err
+	}
+	if outputPath == "" {
+		return "", downloadFailure("invalid_media", "The download did not produce a file.", false)
 	}
 	return outputPath, nil
 }
 
-// errorLines keeps only "ERROR:" lines so the real cause isn't buried under
-// WARNING noise (e.g. the "version older than 90 days" notice).
-func errorLines(lines []string) []string {
-	var out []string
-	for _, l := range lines {
-		if strings.HasPrefix(l, "ERROR:") {
-			out = append(out, l)
-		}
+type limitedDiagnostic struct{ text string }
+
+func (d *limitedDiagnostic) Write(data []byte) (int, error) {
+	const limit = 16 * 1024
+	d.text += string(data)
+	if len(d.text) > limit {
+		d.text = d.text[len(d.text)-limit:]
 	}
-	if len(out) == 0 {
-		return lines
-	}
-	return out
+	return len(data), nil
 }
 
-// stderrOf extracts yt-dlp's ERROR lines from an exec.Output() failure.
 func stderrOf(err error) string {
-	var ee *exec.ExitError
-	if !errors.As(err, &ee) || len(ee.Stderr) == 0 {
-		return ""
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return string(exit.Stderr)
 	}
-	lines := strings.Split(strings.TrimSpace(string(ee.Stderr)), "\n")
-	return " — " + strings.Join(errorLines(lines), "; ")
+	return ""
 }

@@ -1,0 +1,593 @@
+{
+  "agent_blocks": {
+    ".agents/rules/00-project-overview.md": "843796ee549d645834f1b157baed7c47736cfd2d62d54001348f8ee9e70330e3",
+    ".agents/rules/02-coding.md": "e033ca21e39ac7a893e6ae6c674141fa2f09b9c8069717dec5778ca0197e0c4e"
+  },
+  "bindings": {
+    "rules": {},
+    "skills": {}
+  },
+  "features": {
+    "F-0001": {
+      "authored": {
+        "decisions.md": "7ad25c1661a8a0fad9de59b287992b11d2dcaaad4335bb88f1a54574a5ada80a",
+        "evidence/README.md": "992149204b0f129e7576d2ab46dec7bf32b93cd88ea845ad6736de4c48aa892d",
+        "plan.md": "ca61e17b0d985ff1b0062b64eb547d80590923d66f974ee2c60b99f3a12576dd"
+      },
+      "defaults": {
+        "allowed_paths": [
+          "static/index.html",
+          ".gitignore",
+          "package.json",
+          "package-lock.json",
+          "go.mod",
+          "go.sum",
+          ".harness/profile.json",
+          ".github/workflows/test.yml",
+          "static/library.css",
+          "static/library.js",
+          "static/app.js",
+          "tests/ui*",
+          "internal/folders*",
+          "internal/handlers.go",
+          "internal/settings.go",
+          "compose*.yaml",
+          "static/style.css",
+          "static/theme.js",
+          "static/locales/*.json",
+          "internal/library.go",
+          "internal/library_test.go",
+          "main.go",
+          ".agents/rules/02-coding.md",
+          "docs/specs/F-0001/**",
+          ".harness/features/F-0001/**",
+          ".harness/index.json"
+        ],
+        "behavior": "Theme switch, dropdown alignment and library artwork",
+        "dependencies": [],
+        "required_checks": [
+          "go-test",
+          "usb-test",
+          "ui-test",
+          "go-vet",
+          "go-build"
+        ],
+        "risk": "low"
+      },
+      "documents": {
+        "dependencies.json": "933bd53fc2b0c8099f91b83d45527758d5f97749ece031af83ae3e0dd52b0ae6",
+        "requirements.md": "d9040f43066adf504e7540b313b9aeea1a219e25e7450fec4e85576e88ce10bc",
+        "testcases.md": "d0274f122265e2f2f74ce9c392694669be04dcc20a48e3595fb9125c23984f13"
+      },
+      "evidence": [],
+      "registry": "f3658bfc1813117131371f9947e974979799a6a83513acb5c097708f0ce72c40",
+      "requirements": [
+        "REQ-0001-01",
+        "REQ-0001-02",
+        "REQ-0001-03",
+        "REQ-0001-04",
+        "REQ-0001-05",
+        "REQ-0001-06",
+        "REQ-0001-07"
+      ],
+      "revision": 4,
+      "rules": {
+        "00-project-overview": "3344dc63ad9f3b65fad851ee86705ee51e0d1c3d9deb6645cff67be3803c380c",
+        "01-architecture": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
+        "02-coding": "16a791f451eb27c0b64abde3fa4d8f47ce40eda893365b812372f5ce79dd4f5c",
+        "03-testing": "ddaa8902b921fdac79c6510f794612cf1cf1f32c1447f94039c5bf1d2d161dd0",
+        "04-security": "fe9bc3c71d8dd3b43b7ae9349f852e87759117c0317de37ffbede0c65a351c30",
+        "05-feature-management": "011f449e0b82d4cb729bf96a754353ad86adc8db23f089294945ee244643ce26",
+        "06-code-review": "151865f52b39aaec178f3adc4701ac6d76c21f66662dacaa10b3032f3468a9a4",
+        "07-git-workflow": "a5ed7a8ff879b4af756ab657503b00dbe5f2cca2956264f6ffc60eba62f6bc65",
+        "08-release": "a1b6ffc62f3762cb9e433ea4542b0ad2f13e6d01882a18211892156d18678b44"
+      },
+      "skills": {
+        "define-feature": "fd5d16e36fc32fb95e78589992fd7362f7a3878da6e850cb385962c0fce85484",
+        "fix-review": "fa152b4663b46f42b386bd02ceba5731ba756489140eb96ca11d4e732bd3b678",
+        "implement-feature": "497d608826bb1ed79cc6bfad18184ecfe0b4dc5c9fd31939d2aeb9b0d6484377",
+        "maintain-harness": "a51842e43cdd8486037eac652d591a244be0f92af33855bad2e8458d71573613",
+        "monitor-ci": "411e415e7f1e0bc9af6943347f27a6821d1acdac02dabf5ed038328abcdece15",
+        "open-pr": "72d75707edf31ff4cf7bb3c9a9e4a04f459d6b987e06c61531bfab413809a4b4",
+        "plan-feature": "74e8ff74c331335e2b8a52630c4b989392de0ae1da0a6a11afac1b654b5499e1",
+        "release": "6e278c39992e4de58603844d5bc2697df2781494839d61b4842a4e18c4ed16e6",
+        "review-code": "4534809ea363356604aa3c0dd1c3dc317d2380672794d6e38b23f2f8e575cf63",
+        "verify-feature": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
+        "write-tests": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
+      },
+      "spec": "deb6f6be796f682c0b71c691631c40ca64fcc60551ca9174d465ac72adc7c5d4"
+    },
+    "F-0002": {
+      "authored": {
+        "decisions.md": "2740109754899402eba2575406715944826ea9fa5505ec28a1278b1a18cff1ab",
+        "evidence/README.md": "01259212c05e200d913dfd810bd500858db5101a65cf6d6b6b9ba611ed7f96e7",
+        "plan.md": "f58e78206e4700b064387ecd73b13b71cd5da7cd2058c4e1713a28af7628f762"
+      },
+      "defaults": {
+        "allowed_paths": [
+          "static/**",
+          "internal/**",
+          "main.go",
+          "main_test.go",
+          "package.json",
+          "package-lock.json",
+          ".harness/profile.json",
+          "go.mod",
+          "go.sum",
+          "compose*.yaml",
+          "README.md",
+          "tests/**",
+          ".agents/**",
+          "AGENTS.md",
+          ".dockerignore",
+          ".gitattributes",
+          ".githooks/**",
+          ".github/**",
+          ".harness/*",
+          ".harness/tools/**",
+          "scripts/harness",
+          "Dockerfile",
+          "docs/images/**",
+          "docs/specs/_template.md",
+          "docs/specs/F-0002/**",
+          ".harness/features/F-0002/**",
+          ".harness/index.json"
+        ],
+        "behavior": "Implement ytu design handoff",
+        "dependencies": [],
+        "required_checks": [
+          "go-test",
+          "usb-test",
+          "ui-test",
+          "go-vet",
+          "go-build",
+          "coverage"
+        ],
+        "risk": "high"
+      },
+      "documents": {
+        "dependencies.json": "ef6501f4a09c822fc874bc27af9f1f65e8baf2cc1f46b871204858a06c713912",
+        "requirements.md": "bc45feea46d906939cd9c533b9a86f12596e8d497d69c564719cea586a3a8664",
+        "testcases.md": "e6d99d06b7c209b9fe24a5851557a88ff9e47951cb60aa127f57a46be13d7c2a"
+      },
+      "evidence": [],
+      "registry": "cc6ea8840c80df8d4e62c7d4454f2922483a5020c4f00764641b06d79e4887ec",
+      "requirements": [
+        "REQ-0002-01",
+        "REQ-0002-02",
+        "REQ-0002-03",
+        "REQ-0002-04",
+        "REQ-0002-05",
+        "REQ-0002-06",
+        "REQ-0002-07",
+        "REQ-0002-10",
+        "REQ-0002-13",
+        "REQ-0002-14",
+        "REQ-0002-15",
+        "REQ-0002-16",
+        "REQ-0002-17",
+        "REQ-0002-18",
+        "REQ-0002-19",
+        "REQ-0002-20",
+        "REQ-0002-21",
+        "REQ-0002-08"
+      ],
+      "revision": 10,
+      "rules": {
+        "00-project-overview": "3344dc63ad9f3b65fad851ee86705ee51e0d1c3d9deb6645cff67be3803c380c",
+        "01-architecture": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
+        "02-coding": "16a791f451eb27c0b64abde3fa4d8f47ce40eda893365b812372f5ce79dd4f5c",
+        "03-testing": "ddaa8902b921fdac79c6510f794612cf1cf1f32c1447f94039c5bf1d2d161dd0",
+        "04-security": "fe9bc3c71d8dd3b43b7ae9349f852e87759117c0317de37ffbede0c65a351c30",
+        "05-feature-management": "011f449e0b82d4cb729bf96a754353ad86adc8db23f089294945ee244643ce26",
+        "06-code-review": "151865f52b39aaec178f3adc4701ac6d76c21f66662dacaa10b3032f3468a9a4",
+        "07-git-workflow": "a5ed7a8ff879b4af756ab657503b00dbe5f2cca2956264f6ffc60eba62f6bc65",
+        "08-release": "a1b6ffc62f3762cb9e433ea4542b0ad2f13e6d01882a18211892156d18678b44"
+      },
+      "skills": {
+        "define-feature": "fd5d16e36fc32fb95e78589992fd7362f7a3878da6e850cb385962c0fce85484",
+        "fix-review": "fa152b4663b46f42b386bd02ceba5731ba756489140eb96ca11d4e732bd3b678",
+        "implement-feature": "497d608826bb1ed79cc6bfad18184ecfe0b4dc5c9fd31939d2aeb9b0d6484377",
+        "maintain-harness": "a51842e43cdd8486037eac652d591a244be0f92af33855bad2e8458d71573613",
+        "monitor-ci": "411e415e7f1e0bc9af6943347f27a6821d1acdac02dabf5ed038328abcdece15",
+        "open-pr": "72d75707edf31ff4cf7bb3c9a9e4a04f459d6b987e06c61531bfab413809a4b4",
+        "plan-feature": "74e8ff74c331335e2b8a52630c4b989392de0ae1da0a6a11afac1b654b5499e1",
+        "release": "6e278c39992e4de58603844d5bc2697df2781494839d61b4842a4e18c4ed16e6",
+        "review-code": "4534809ea363356604aa3c0dd1c3dc317d2380672794d6e38b23f2f8e575cf63",
+        "verify-feature": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
+        "write-tests": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
+      },
+      "spec": "155a86ca25fd1882c9d486f60b0c7235b6457419786b00c9c9f38921af8d384f"
+    },
+    "F-0003": {
+      "authored": {
+        "decisions.md": "717292d545075158e41b0d278b93fbddcac40794f6b53374f8e6b212ccb7d2b0",
+        "evidence/README.md": "cf269959ed7d2a36ea308090c823d2258fd236bd5848e576a00c5e8d6d45ba31",
+        "plan.md": "751c581c50f42d507fc20e7940a8b14b20f0af27656e8fe68b197a5703e20f75"
+      },
+      "defaults": {
+        "allowed_paths": [
+          "static/**",
+          "internal/**",
+          "main.go",
+          "main_test.go",
+          "README.md",
+          "README.en.md",
+          "tests/**",
+          "docs/specs/F-0003/**",
+          ".harness/features/F-0003/**",
+          ".harness/index.json"
+        ],
+        "behavior": "Music folders and genre sorting",
+        "dependencies": [],
+        "required_checks": [
+          "go-test",
+          "usb-test",
+          "ui-test",
+          "go-vet",
+          "go-build",
+          "coverage"
+        ],
+        "risk": "high"
+      },
+      "documents": {
+        "dependencies.json": "fb2b4ef003503702f76070cf8a6504b06a014afa930b1bc30bd91a0cafad0b6d",
+        "requirements.md": "419e2cb44dea15d36e101b9c8aad0381a061a7bd24bb3eee66f827c4bd2a2d75",
+        "testcases.md": "b43ba86825473a2f804ed2ccddd5d2d771c156293482da636ff39c1ca97cbe3f"
+      },
+      "evidence": [],
+      "registry": "0ac4d5ad764e33753d63122043dedd99f7c893eee912b92cc58fdcc4b0b94cb3",
+      "requirements": [
+        "REQ-0003-01",
+        "REQ-0003-02",
+        "REQ-0003-03",
+        "REQ-0003-04",
+        "REQ-0003-05",
+        "REQ-0003-06",
+        "REQ-0003-07",
+        "REQ-0003-08",
+        "REQ-0003-09",
+        "REQ-0003-10",
+        "REQ-0003-11",
+        "REQ-0003-12",
+        "REQ-0003-13",
+        "REQ-0003-14",
+        "REQ-0003-15",
+        "REQ-0003-16",
+        "REQ-0003-17",
+        "REQ-0003-18",
+        "REQ-0003-19",
+        "REQ-0003-20",
+        "REQ-0003-21",
+        "REQ-0003-22",
+        "REQ-0003-23",
+        "REQ-0003-24",
+        "REQ-0003-25",
+        "REQ-0003-26",
+        "REQ-0003-27"
+      ],
+      "revision": 10,
+      "rules": {
+        "00-project-overview": "3344dc63ad9f3b65fad851ee86705ee51e0d1c3d9deb6645cff67be3803c380c",
+        "01-architecture": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
+        "02-coding": "16a791f451eb27c0b64abde3fa4d8f47ce40eda893365b812372f5ce79dd4f5c",
+        "03-testing": "ddaa8902b921fdac79c6510f794612cf1cf1f32c1447f94039c5bf1d2d161dd0",
+        "04-security": "fe9bc3c71d8dd3b43b7ae9349f852e87759117c0317de37ffbede0c65a351c30",
+        "05-feature-management": "011f449e0b82d4cb729bf96a754353ad86adc8db23f089294945ee244643ce26",
+        "06-code-review": "151865f52b39aaec178f3adc4701ac6d76c21f66662dacaa10b3032f3468a9a4",
+        "07-git-workflow": "a5ed7a8ff879b4af756ab657503b00dbe5f2cca2956264f6ffc60eba62f6bc65",
+        "08-release": "a1b6ffc62f3762cb9e433ea4542b0ad2f13e6d01882a18211892156d18678b44"
+      },
+      "skills": {
+        "define-feature": "fd5d16e36fc32fb95e78589992fd7362f7a3878da6e850cb385962c0fce85484",
+        "fix-review": "fa152b4663b46f42b386bd02ceba5731ba756489140eb96ca11d4e732bd3b678",
+        "implement-feature": "497d608826bb1ed79cc6bfad18184ecfe0b4dc5c9fd31939d2aeb9b0d6484377",
+        "maintain-harness": "a51842e43cdd8486037eac652d591a244be0f92af33855bad2e8458d71573613",
+        "monitor-ci": "411e415e7f1e0bc9af6943347f27a6821d1acdac02dabf5ed038328abcdece15",
+        "open-pr": "72d75707edf31ff4cf7bb3c9a9e4a04f459d6b987e06c61531bfab413809a4b4",
+        "plan-feature": "74e8ff74c331335e2b8a52630c4b989392de0ae1da0a6a11afac1b654b5499e1",
+        "release": "6e278c39992e4de58603844d5bc2697df2781494839d61b4842a4e18c4ed16e6",
+        "review-code": "4534809ea363356604aa3c0dd1c3dc317d2380672794d6e38b23f2f8e575cf63",
+        "verify-feature": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
+        "write-tests": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
+      },
+      "spec": "bfbed09bfe2e92c61cb4569f850b7d921deb2088cc3301c77ee5c4a99ba812c3"
+    }
+  },
+  "generated_sha256": "9d7bbd7ccec2f61c0ebef91c5995e93d78ff7facb41c9029ad98c583f8002572",
+  "inputs": {
+    ".harness/profile.json": "298b2afac16f3081f4729a173f7f5c1d7699b0f28ef92634320eee767c2a16ac",
+    "go.mod": "108419786749ff00fdb55bb519fb8bb2cf9a43082811e5c0e33e5e755400b746",
+    "go.sum": "543cddb46bdc23cdd6d695186a8ec8e1879329f8e08abd4d2d28214eff314a44",
+    "package-lock.json": "5a4f255ba8e67aed8cbc1d18d76ad23939a21772e0281beaa2c1a7a93d852db0",
+    "package.json": "b8a71a6acee7bdc97e94ae1ee2bd8b2d19f49c231f7fc5dc22870917bf8a1009"
+  },
+  "managed": {
+    ".githooks/pre-push": "41a1dbbc0dbe047e3f5c67855927a678f97d34be98c6323b05c88633243748cb",
+    ".github/ISSUE_TEMPLATE/feature.yml": "f42f0d0e76339a16b0a880094eead0673539013871758e4051efae7948daff2a",
+    ".github/PULL_REQUEST_TEMPLATE.md": "3f0c6a125e29caabc3f8ccc3f58c7f41f3e197b8da9e3063cf9f1b0ad756ae71",
+    ".github/workflows/description.yml": "6040f412f870e880472f251967a2dab41cd8bf8f885cb8e0282de1f66af7b947",
+    ".github/workflows/harness.yml": "6744a8f5ef80cd707a580514d7939b9895cfefd9211c535c35ce18cb61e5767d",
+    ".harness/profile.schema.json": "527c3cbba4094bb6fef4cd9a0267f552cae05a3ab79c1ad3c04bd9edb40a2172",
+    ".harness/tools/LICENSE": "f684a4ae41a2b218d90aaf7a36f39e02d218957385efd6c08e3ecca9f749ae52",
+    ".harness/tools/catalog.py": "a9d649b146efcc321ff61967a1757588bf18af2e1c23d36f6b6f786c84d56c32",
+    ".harness/tools/check.py": "11bb685493cc6c1690ccd2abebb95e20bd2b3dc3237d4023f92e9e88f64356ad",
+    ".harness/tools/description.py": "0f47d49fe0bb1df3240dab0cde1137ebb71017b09577adc23a7abc0af11eec16",
+    ".harness/tools/evidence.py": "dbf103304d06474948472a244d8cac4cb914095a31d99e9de52b3d91d339c23f",
+    ".harness/tools/features.py": "c282a14efe99f88183b2502256af707e4168a74d55deef70e439e93b6608247b",
+    ".harness/tools/gates.py": "98a8d16fc86ad21b0ba125eedc95ebae3cb00be1986c231d308f8ab786ff28f2",
+    ".harness/tools/harness.py": "e67f7b09b681c9e2356353ad9a608903dae0b8d3358175ad982812fb0a850868",
+    ".harness/tools/lifecycle.py": "d2f1cdc9ea6950304a1589c9640472d10f9a7a09f8e303a256cf1de5c06ead82",
+    ".harness/tools/policy.py": "71e8e92725081f05add9ff7963485234ba07c29868e82bc18063e5358652a1bf",
+    ".harness/tools/push.py": "5488444d97462179e5c5cb4c4f5c5651f00a7ee21b45387102ff6ccd06bc0806",
+    ".harness/tools/sync_agents.py": "11abeacbd6fca349b390a4e6871afd67ac524edeb6e9b095ee52b19a9ff86608",
+    ".harness/tools/templates/00-project-overview.md": "c0c657918028fdab90f9364ef0baf28cb433cab6f3d32ee53db58e94d3522879",
+    ".harness/tools/templates/01-architecture.md": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
+    ".harness/tools/templates/02-coding.md": "ecab8b56708c1d0b179ef3aeef0b2dcb7c481e43cbd46e2738688f1259c62228",
+    ".harness/tools/templates/03-testing.md": "ddaa8902b921fdac79c6510f794612cf1cf1f32c1447f94039c5bf1d2d161dd0",
+    ".harness/tools/templates/04-security.md": "fe9bc3c71d8dd3b43b7ae9349f852e87759117c0317de37ffbede0c65a351c30",
+    ".harness/tools/templates/05-feature-management.md": "011f449e0b82d4cb729bf96a754353ad86adc8db23f089294945ee244643ce26",
+    ".harness/tools/templates/06-code-review.md": "151865f52b39aaec178f3adc4701ac6d76c21f66662dacaa10b3032f3468a9a4",
+    ".harness/tools/templates/07-git-workflow.md": "a5ed7a8ff879b4af756ab657503b00dbe5f2cca2956264f6ffc60eba62f6bc65",
+    ".harness/tools/templates/08-release.md": "a1b6ffc62f3762cb9e433ea4542b0ad2f13e6d01882a18211892156d18678b44",
+    ".harness/tools/templates/define-feature.md": "fd5d16e36fc32fb95e78589992fd7362f7a3878da6e850cb385962c0fce85484",
+    ".harness/tools/templates/fix-review.md": "fa152b4663b46f42b386bd02ceba5731ba756489140eb96ca11d4e732bd3b678",
+    ".harness/tools/templates/implement-feature.md": "94534ccdca0c35af6505c771108d251fec706ea2a94ce1dac8ab98af1c6bc0fe",
+    ".harness/tools/templates/maintain-harness.md": "a51842e43cdd8486037eac652d591a244be0f92af33855bad2e8458d71573613",
+    ".harness/tools/templates/monitor-ci.md": "411e415e7f1e0bc9af6943347f27a6821d1acdac02dabf5ed038328abcdece15",
+    ".harness/tools/templates/open-pr.md": "72d75707edf31ff4cf7bb3c9a9e4a04f459d6b987e06c61531bfab413809a4b4",
+    ".harness/tools/templates/plan-feature.md": "74e8ff74c331335e2b8a52630c4b989392de0ae1da0a6a11afac1b654b5499e1",
+    ".harness/tools/templates/release.md": "6e278c39992e4de58603844d5bc2697df2781494839d61b4842a4e18c4ed16e6",
+    ".harness/tools/templates/review-code.md": "4534809ea363356604aa3c0dd1c3dc317d2380672794d6e38b23f2f8e575cf63",
+    ".harness/tools/templates/verify-feature.md": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
+    ".harness/tools/templates/workflow.md": "ddd5d3b82999de0e136a5c0b2043874bb7d8330da512abe3e4636284e8167f68",
+    ".harness/tools/templates/write-tests.md": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899",
+    ".harness/tools/ui_evidence.py": "250c3c4802acfba2de9ec01654e93e016678d3fb797e37935d4c5b54de9dbe24",
+    "AGENTS.md": "353d70651ea325c7c9d5f9d00d0bab18613554d0a8f99467dea99daa8bd51291",
+    "scripts/harness": "f356b81134133236690ee39e4190649f92b271661b20eaa61300c8fa3f92d824"
+  },
+  "modules": [
+    {
+      "cwd": ".",
+      "fallback_argv": [
+        [
+          "go",
+          "test",
+          "-count=1",
+          "./..."
+        ]
+      ],
+      "language": "go",
+      "manifest": "go.mod",
+      "profile_refs": [
+        "checks.coverage",
+        "checks.go-build",
+        "checks.go-test",
+        "checks.go-vet",
+        "checks.ui-test",
+        "checks.usb-test"
+      ],
+      "status": "candidate"
+    },
+    {
+      "cwd": ".",
+      "fallback_argv": [],
+      "language": "javascript",
+      "manifest": "package.json",
+      "profile_refs": [
+        "checks.coverage",
+        "checks.go-build",
+        "checks.go-test",
+        "checks.go-vet",
+        "checks.ui-test",
+        "checks.usb-test"
+      ],
+      "status": "missing-runner"
+    }
+  ],
+  "platform": "github",
+  "rules": {
+    "00-project-overview": {
+      "description": "ytu entry points",
+      "path": ".agents/rules/00-project-overview.md",
+      "paths": [],
+      "sha256": "3344dc63ad9f3b65fad851ee86705ee51e0d1c3d9deb6645cff67be3803c380c"
+    },
+    "01-architecture": {
+      "description": "Architecture and dependencies",
+      "path": ".agents/rules/01-architecture.md",
+      "paths": [],
+      "sha256": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791"
+    },
+    "02-coding": {
+      "description": "Implementation scope",
+      "path": ".agents/rules/02-coding.md",
+      "paths": [],
+      "sha256": "16a791f451eb27c0b64abde3fa4d8f47ce40eda893365b812372f5ce79dd4f5c"
+    },
+    "03-testing": {
+      "description": "Test design",
+      "path": ".agents/rules/03-testing.md",
+      "paths": [],
+      "sha256": "ddaa8902b921fdac79c6510f794612cf1cf1f32c1447f94039c5bf1d2d161dd0"
+    },
+    "04-security": {
+      "description": "Trust boundaries",
+      "path": ".agents/rules/04-security.md",
+      "paths": [],
+      "sha256": "fe9bc3c71d8dd3b43b7ae9349f852e87759117c0317de37ffbede0c65a351c30"
+    },
+    "05-feature-management": {
+      "description": "Feature identity",
+      "path": ".agents/rules/05-feature-management.md",
+      "paths": [],
+      "sha256": "011f449e0b82d4cb729bf96a754353ad86adc8db23f089294945ee244643ce26"
+    },
+    "06-code-review": {
+      "description": "Review and verification",
+      "path": ".agents/rules/06-code-review.md",
+      "paths": [],
+      "sha256": "151865f52b39aaec178f3adc4701ac6d76c21f66662dacaa10b3032f3468a9a4"
+    },
+    "07-git-workflow": {
+      "description": "Branch and change request policy",
+      "path": ".agents/rules/07-git-workflow.md",
+      "paths": [],
+      "sha256": "a5ed7a8ff879b4af756ab657503b00dbe5f2cca2956264f6ffc60eba62f6bc65"
+    },
+    "08-release": {
+      "description": "Release and recovery",
+      "path": ".agents/rules/08-release.md",
+      "paths": [],
+      "sha256": "a1b6ffc62f3762cb9e433ea4542b0ad2f13e6d01882a18211892156d18678b44"
+    }
+  },
+  "runners": [
+    {
+      "cwd": ".",
+      "ref": "checks.coverage",
+      "status": "candidate"
+    },
+    {
+      "cwd": ".",
+      "ref": "checks.go-build",
+      "status": "candidate"
+    },
+    {
+      "cwd": ".",
+      "ref": "checks.go-test",
+      "status": "candidate"
+    },
+    {
+      "cwd": ".",
+      "ref": "checks.go-vet",
+      "status": "candidate"
+    },
+    {
+      "cwd": ".",
+      "ref": "checks.ui-test",
+      "status": "candidate"
+    },
+    {
+      "cwd": ".",
+      "ref": "checks.usb-test",
+      "status": "candidate"
+    }
+  ],
+  "scaffolds": {
+    ".agents/rules/01-architecture.md": "772d25e14d01232139e231215226aaa631f466137c460163b261390741d42791",
+    ".agents/rules/03-testing.md": "ddaa8902b921fdac79c6510f794612cf1cf1f32c1447f94039c5bf1d2d161dd0",
+    ".agents/rules/04-security.md": "fe9bc3c71d8dd3b43b7ae9349f852e87759117c0317de37ffbede0c65a351c30",
+    ".agents/rules/05-feature-management.md": "011f449e0b82d4cb729bf96a754353ad86adc8db23f089294945ee244643ce26",
+    ".agents/rules/06-code-review.md": "151865f52b39aaec178f3adc4701ac6d76c21f66662dacaa10b3032f3468a9a4",
+    ".agents/rules/07-git-workflow.md": "a5ed7a8ff879b4af756ab657503b00dbe5f2cca2956264f6ffc60eba62f6bc65",
+    ".agents/rules/08-release.md": "a1b6ffc62f3762cb9e433ea4542b0ad2f13e6d01882a18211892156d18678b44",
+    ".agents/skills/define-feature/SKILL.md": "fd5d16e36fc32fb95e78589992fd7362f7a3878da6e850cb385962c0fce85484",
+    ".agents/skills/fix-review/SKILL.md": "fa152b4663b46f42b386bd02ceba5731ba756489140eb96ca11d4e732bd3b678",
+    ".agents/skills/implement-feature/SKILL.md": "497d608826bb1ed79cc6bfad18184ecfe0b4dc5c9fd31939d2aeb9b0d6484377",
+    ".agents/skills/maintain-harness/SKILL.md": "a51842e43cdd8486037eac652d591a244be0f92af33855bad2e8458d71573613",
+    ".agents/skills/monitor-ci/SKILL.md": "411e415e7f1e0bc9af6943347f27a6821d1acdac02dabf5ed038328abcdece15",
+    ".agents/skills/open-pr/SKILL.md": "72d75707edf31ff4cf7bb3c9a9e4a04f459d6b987e06c61531bfab413809a4b4",
+    ".agents/skills/plan-feature/SKILL.md": "74e8ff74c331335e2b8a52630c4b989392de0ae1da0a6a11afac1b654b5499e1",
+    ".agents/skills/release/SKILL.md": "6e278c39992e4de58603844d5bc2697df2781494839d61b4842a4e18c4ed16e6",
+    ".agents/skills/review-code/SKILL.md": "4534809ea363356604aa3c0dd1c3dc317d2380672794d6e38b23f2f8e575cf63",
+    ".agents/skills/verify-feature/SKILL.md": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04",
+    ".agents/skills/write-tests/SKILL.md": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
+  },
+  "schema": 1,
+  "skills": {
+    "define-feature": {
+      "description": "Use when asked to write or revise a feature spec, requirements or acceptance criteria before implementation.",
+      "path": ".agents/skills/define-feature/SKILL.md",
+      "paths": [],
+      "sha256": "fd5d16e36fc32fb95e78589992fd7362f7a3878da6e850cb385962c0fce85484"
+    },
+    "fix-review": {
+      "description": "Use when asked to fix review comments, address PR or MR feedback, resolve review threads, or repair failing CI checks.",
+      "path": ".agents/skills/fix-review/SKILL.md",
+      "paths": [],
+      "sha256": "fa152b4663b46f42b386bd02ceba5731ba756489140eb96ca11d4e732bd3b678"
+    },
+    "implement-feature": {
+      "description": "Use when asked to implement, add or change a feature, screen, endpoint or behavior through review and authorized PR or MR delivery.",
+      "path": ".agents/skills/implement-feature/SKILL.md",
+      "paths": [],
+      "sha256": "497d608826bb1ed79cc6bfad18184ecfe0b4dc5c9fd31939d2aeb9b0d6484377"
+    },
+    "maintain-harness": {
+      "description": "Use when build tools, manifests, project rules, skills or hooks change, or when harness sync reports drift.",
+      "path": ".agents/skills/maintain-harness/SKILL.md",
+      "paths": [],
+      "sha256": "a51842e43cdd8486037eac652d591a244be0f92af33855bad2e8458d71573613"
+    },
+    "monitor-ci": {
+      "description": "Use when asked to check CI status, pending checks, review threads or merge readiness of an open PR or MR.",
+      "path": ".agents/skills/monitor-ci/SKILL.md",
+      "paths": [],
+      "sha256": "411e415e7f1e0bc9af6943347f27a6821d1acdac02dabf5ed038328abcdece15"
+    },
+    "open-pr": {
+      "description": "Use when asked to push a branch, or to open or update a GitHub pull request or GitLab merge request.",
+      "path": ".agents/skills/open-pr/SKILL.md",
+      "paths": [],
+      "sha256": "72d75707edf31ff4cf7bb3c9a9e4a04f459d6b987e06c61531bfab413809a4b4"
+    },
+    "plan-feature": {
+      "description": "Use when asked to plan a feature, refactor or maintenance change, or to break a spec into implementation steps.",
+      "path": ".agents/skills/plan-feature/SKILL.md",
+      "paths": [],
+      "sha256": "74e8ff74c331335e2b8a52630c4b989392de0ae1da0a6a11afac1b654b5499e1"
+    },
+    "release": {
+      "description": "Use when the user explicitly asks to prepare, publish or roll back a release.",
+      "path": ".agents/skills/release/SKILL.md",
+      "paths": [],
+      "sha256": "6e278c39992e4de58603844d5bc2697df2781494839d61b4842a4e18c4ed16e6"
+    },
+    "review-code": {
+      "description": "Use when asked to review a diff, branch or commit, or before pushing a change.",
+      "path": ".agents/skills/review-code/SKILL.md",
+      "paths": [],
+      "sha256": "4534809ea363356604aa3c0dd1c3dc317d2380672794d6e38b23f2f8e575cf63"
+    },
+    "verify-feature": {
+      "description": "Use when asked to verify a feature, check that it is done, or collect test evidence before review or delivery.",
+      "path": ".agents/skills/verify-feature/SKILL.md",
+      "paths": [],
+      "sha256": "854286be562eb9c42d01521fdddcf753f2899a9201d99ec43aa1ae0ffc872e04"
+    },
+    "write-tests": {
+      "description": "Use when asked to add or update tests for a requirement, bug fix or changed behavior.",
+      "path": ".agents/skills/write-tests/SKILL.md",
+      "paths": [],
+      "sha256": "7849440f481f8e4a2829694dffa265bbdd64cb24540c128d25cf3b49e8aea899"
+    }
+  },
+  "workflow": {
+    "rules": {
+      "00-project-overview": "00-project-overview",
+      "01-architecture": "01-architecture",
+      "02-coding": "02-coding",
+      "03-testing": "03-testing",
+      "04-security": "04-security",
+      "05-feature-management": "05-feature-management",
+      "06-code-review": "06-code-review",
+      "07-git-workflow": "07-git-workflow",
+      "08-release": "08-release"
+    },
+    "skills": {
+      "define-feature": "define-feature",
+      "fix-review": "fix-review",
+      "implement-feature": "implement-feature",
+      "maintain-harness": "maintain-harness",
+      "monitor-ci": "monitor-ci",
+      "open-pr": "open-pr",
+      "plan-feature": "plan-feature",
+      "release": "release",
+      "review-code": "review-code",
+      "verify-feature": "verify-feature",
+      "write-tests": "write-tests"
+    }
+  },
+  "workflow_sha256": "1e400b349e83d6ac56e8601ae4904945fae1ced7ca3a53f3695725ca0dcfa897"
+}
